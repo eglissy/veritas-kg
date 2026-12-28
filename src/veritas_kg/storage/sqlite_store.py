@@ -1,0 +1,469 @@
+"""ACID SQLite persistence for documents, structural chunks, and the Property Knowledge Graph."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+from veritas_kg.domain.models import (
+    AccessPolicy,
+    Chunk,
+    ClearanceLevel,
+    Document,
+    Entity,
+    EntityType,
+    IngestionResult,
+    Relation,
+    RelationType,
+    UserContext,
+)
+from veritas_kg.security.rbac import RBACPolicyEngine
+
+SCHEMA_SQL = """
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS documents (
+    doc_id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    source_path TEXT NOT NULL,
+    language TEXT NOT NULL,
+    version TEXT NOT NULL,
+    effective_date TEXT NOT NULL,
+    owner_department TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    tenant_id TEXT NOT NULL,
+    clearance INTEGER NOT NULL,
+    allowed_departments_json TEXT NOT NULL,
+    allowed_roles_json TEXT NOT NULL,
+    denied_roles_json TEXT NOT NULL,
+    tags_json TEXT NOT NULL,
+    raw_text TEXT NOT NULL,
+    ingested_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS chunks (
+    chunk_id TEXT PRIMARY KEY,
+    doc_id TEXT NOT NULL REFERENCES documents(doc_id) ON DELETE CASCADE,
+    chunk_index INTEGER NOT NULL,
+    section_path TEXT NOT NULL,
+    clause_id TEXT,
+    language TEXT NOT NULL,
+    text TEXT NOT NULL,
+    word_count INTEGER NOT NULL,
+    content_hash TEXT NOT NULL,
+    char_start INTEGER NOT NULL,
+    char_end INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS entities (
+    entity_id TEXT PRIMARY KEY,
+    canonical_name TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    aliases_json TEXT NOT NULL,
+    properties_json TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS chunk_entities (
+    chunk_id TEXT NOT NULL REFERENCES chunks(chunk_id) ON DELETE CASCADE,
+    entity_id TEXT NOT NULL REFERENCES entities(entity_id) ON DELETE CASCADE,
+    mention_text TEXT NOT NULL,
+    PRIMARY KEY (chunk_id, entity_id, mention_text)
+);
+
+CREATE TABLE IF NOT EXISTS relations (
+    relation_id TEXT PRIMARY KEY,
+    source_entity_id TEXT NOT NULL REFERENCES entities(entity_id) ON DELETE CASCADE,
+    target_entity_id TEXT NOT NULL REFERENCES entities(entity_id) ON DELETE CASCADE,
+    relation_type TEXT NOT NULL,
+    evidence_chunk_id TEXT NOT NULL REFERENCES chunks(chunk_id) ON DELETE CASCADE,
+    doc_id TEXT NOT NULL REFERENCES documents(doc_id) ON DELETE CASCADE,
+    confidence REAL NOT NULL DEFAULT 1.0,
+    properties_json TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_chunks_doc_id ON chunks(doc_id);
+CREATE INDEX IF NOT EXISTS idx_chunk_entities_entity_id ON chunk_entities(entity_id);
+CREATE INDEX IF NOT EXISTS idx_relations_source ON relations(source_entity_id);
+CREATE INDEX IF NOT EXISTS idx_relations_target ON relations(target_entity_id);
+CREATE INDEX IF NOT EXISTS idx_relations_doc_id ON relations(doc_id);
+"""
+
+
+def _placeholders(count: int) -> str:
+    return ", ".join("?" for _ in range(count))
+
+
+class SQLiteKnowledgeStore:
+    """Transactional SQLite store holding documents, chunks, and provenance-backed KG data."""
+
+    def __init__(self, db_path: Path | str) -> None:
+        self.db_path = str(db_path)
+        if self.db_path != ":memory:":
+            Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
+        self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        self._initialize()
+
+    def _initialize(self) -> None:
+        with self._conn:
+            if self.db_path != ":memory:":
+                self._conn.execute("PRAGMA journal_mode = WAL;")
+            self._conn.executescript(SCHEMA_SQL)
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def __enter__(self) -> SQLiteKnowledgeStore:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def upsert_document_bundle(
+        self,
+        ingestion_result: IngestionResult,
+        *,
+        entities: Iterable[Entity] = (),
+        chunk_entity_links: Iterable[tuple[str, str, str]] = (),
+        relations: Iterable[Relation] = (),
+    ) -> str:
+        """Atomically persist a document, its chunks, and extracted knowledge graph records.
+
+        Returns:
+            "unchanged" if the exact document content_hash is already stored,
+            "inserted" for a new doc_id, or "updated" when content changed.
+        """
+        doc = ingestion_result.document
+        existing = self._conn.execute(
+            "SELECT content_hash FROM documents WHERE doc_id = ?",
+            (doc.doc_id,),
+        ).fetchone()
+
+        if existing is not None and existing["content_hash"] == doc.content_hash:
+            return "unchanged"
+
+        status = "updated" if existing is not None else "inserted"
+
+        with self._conn:
+            if existing is not None:
+                # Cascades delete old chunks, chunk_entities, and doc-scoped relations cleanly
+                self._conn.execute("DELETE FROM documents WHERE doc_id = ?", (doc.doc_id,))
+
+            self._conn.execute(
+                """
+                INSERT INTO documents (
+                    doc_id, title, source_path, language, version, effective_date,
+                    owner_department, content_hash, tenant_id, clearance,
+                    allowed_departments_json, allowed_roles_json, denied_roles_json,
+                    tags_json, raw_text, ingested_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    doc.doc_id,
+                    doc.title,
+                    doc.source_path,
+                    doc.language,
+                    doc.version,
+                    doc.effective_date,
+                    doc.owner_department,
+                    doc.content_hash,
+                    doc.access_policy.tenant_id,
+                    int(doc.access_policy.clearance),
+                    json.dumps(sorted(doc.access_policy.allowed_departments)),
+                    json.dumps(sorted(doc.access_policy.allowed_roles)),
+                    json.dumps(sorted(doc.access_policy.denied_roles)),
+                    json.dumps(list(doc.tags)),
+                    doc.raw_text,
+                    doc.ingested_at,
+                ),
+            )
+
+            self._conn.executemany(
+                """
+                INSERT INTO chunks (
+                    chunk_id, doc_id, chunk_index, section_path, clause_id,
+                    language, text, word_count, content_hash, char_start, char_end
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        chunk.chunk_id,
+                        chunk.doc_id,
+                        chunk.chunk_index,
+                        chunk.section_path,
+                        chunk.clause_id,
+                        chunk.language,
+                        chunk.text,
+                        chunk.word_count,
+                        chunk.content_hash,
+                        chunk.char_start,
+                        chunk.char_end,
+                    )
+                    for chunk in ingestion_result.chunks
+                ],
+            )
+
+            for entity in entities:
+                self._upsert_entity(entity)
+
+            self._conn.executemany(
+                """
+                INSERT OR IGNORE INTO chunk_entities (chunk_id, entity_id, mention_text)
+                VALUES (?, ?, ?)
+                """,
+                list(chunk_entity_links),
+            )
+
+            self._conn.executemany(
+                """
+                INSERT OR REPLACE INTO relations (
+                    relation_id, source_entity_id, target_entity_id, relation_type,
+                    evidence_chunk_id, doc_id, confidence, properties_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        rel.relation_id,
+                        rel.source_entity_id,
+                        rel.target_entity_id,
+                        rel.relation_type.value,
+                        rel.evidence_chunk_id,
+                        rel.doc_id,
+                        rel.confidence,
+                        json.dumps(rel.properties, sort_keys=True),
+                    )
+                    for rel in relations
+                ],
+            )
+
+            # Prune orphan entities if an updated document removed their last mention
+            if status == "updated":
+                self._conn.execute(
+                    """
+                    DELETE FROM entities
+                    WHERE entity_id NOT IN (SELECT DISTINCT entity_id FROM chunk_entities)
+                    """
+                )
+
+        return status
+
+    def _upsert_entity(self, entity: Entity) -> None:
+        existing = self._conn.execute(
+            "SELECT aliases_json, properties_json FROM entities WHERE entity_id = ?",
+            (entity.entity_id,),
+        ).fetchone()
+        if existing is None:
+            self._conn.execute(
+                """
+                INSERT INTO entities (
+                    entity_id, canonical_name, entity_type, aliases_json, properties_json
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    entity.entity_id,
+                    entity.canonical_name,
+                    entity.entity_type.value,
+                    json.dumps(sorted(set(entity.aliases))),
+                    json.dumps(entity.properties, sort_keys=True),
+                ),
+            )
+            return
+
+        merged_aliases = sorted(set(json.loads(existing["aliases_json"])) | set(entity.aliases))
+        merged_props: dict[str, Any] = json.loads(existing["properties_json"])
+        merged_props.update(entity.properties)
+        self._conn.execute(
+            """
+            UPDATE entities
+            SET aliases_json = ?, properties_json = ?
+            WHERE entity_id = ?
+            """,
+            (
+                json.dumps(merged_aliases),
+                json.dumps(merged_props, sort_keys=True),
+                entity.entity_id,
+            ),
+        )
+
+    def _row_to_document(self, row: sqlite3.Row) -> Document:
+        policy = AccessPolicy(
+            tenant_id=row["tenant_id"],
+            clearance=ClearanceLevel(row["clearance"]),
+            allowed_departments=frozenset(json.loads(row["allowed_departments_json"])),
+            allowed_roles=frozenset(json.loads(row["allowed_roles_json"])),
+            denied_roles=frozenset(json.loads(row["denied_roles_json"])),
+        )
+        return Document(
+            doc_id=row["doc_id"],
+            title=row["title"],
+            source_path=row["source_path"],
+            language=row["language"],
+            version=row["version"],
+            effective_date=row["effective_date"],
+            owner_department=row["owner_department"],
+            content_hash=row["content_hash"],
+            access_policy=policy,
+            raw_text=row["raw_text"],
+            tags=tuple(json.loads(row["tags_json"])),
+            ingested_at=row["ingested_at"],
+        )
+
+    def _row_to_entity(self, row: sqlite3.Row) -> Entity:
+        return Entity(
+            entity_id=row["entity_id"],
+            canonical_name=row["canonical_name"],
+            entity_type=EntityType(row["entity_type"]),
+            aliases=tuple(json.loads(row["aliases_json"])),
+            properties=json.loads(row["properties_json"]),
+        )
+
+    def _row_to_relation(self, row: sqlite3.Row) -> Relation:
+        return Relation(
+            relation_id=row["relation_id"],
+            source_entity_id=row["source_entity_id"],
+            target_entity_id=row["target_entity_id"],
+            relation_type=RelationType(row["relation_type"]),
+            evidence_chunk_id=row["evidence_chunk_id"],
+            doc_id=row["doc_id"],
+            confidence=float(row["confidence"]),
+            properties=json.loads(row["properties_json"]),
+        )
+
+    def list_documents(self) -> list[Document]:
+        rows = self._conn.execute("SELECT * FROM documents ORDER BY doc_id").fetchall()
+        return [self._row_to_document(row) for row in rows]
+
+    def get_authorized_documents(
+        self,
+        user: UserContext,
+        rbac: RBACPolicyEngine,
+    ) -> list[Document]:
+        """Return only documents passing RBAC evaluation for `user`."""
+        return rbac.filter_documents(user, self.list_documents())
+
+    def get_authorized_chunks(
+        self,
+        user: UserContext,
+        rbac: RBACPolicyEngine,
+    ) -> list[Chunk]:
+        """Return only chunks belonging to RBAC-authorized documents."""
+        auth_docs = {doc.doc_id: doc for doc in self.get_authorized_documents(user, rbac)}
+        if not auth_docs:
+            return []
+
+        doc_ids = sorted(auth_docs.keys())
+        rows = self._conn.execute(
+            f"SELECT * FROM chunks WHERE doc_id IN ({_placeholders(len(doc_ids))}) "
+            "ORDER BY doc_id, chunk_index",
+            doc_ids,
+        ).fetchall()
+
+        return [
+            Chunk(
+                chunk_id=row["chunk_id"],
+                doc_id=row["doc_id"],
+                chunk_index=row["chunk_index"],
+                section_path=row["section_path"],
+                clause_id=row["clause_id"],
+                language=row["language"],
+                text=row["text"],
+                word_count=row["word_count"],
+                content_hash=row["content_hash"],
+                access_policy=auth_docs[row["doc_id"]].access_policy,
+                char_start=row["char_start"],
+                char_end=row["char_end"],
+            )
+            for row in rows
+        ]
+
+    def get_authorized_entities(
+        self,
+        user: UserContext,
+        rbac: RBACPolicyEngine,
+    ) -> dict[str, Entity]:
+        """Return ONLY entities grounded in at least one RBAC-authorized chunk.
+
+        Guarantees zero metadata leakage for confidential/restricted entities.
+        """
+        auth_doc_ids = sorted(doc.doc_id for doc in self.get_authorized_documents(user, rbac))
+        if not auth_doc_ids:
+            return {}
+
+        rows = self._conn.execute(
+            f"""
+            SELECT DISTINCT e.*
+            FROM entities e
+            JOIN chunk_entities ce ON ce.entity_id = e.entity_id
+            JOIN chunks c ON c.chunk_id = ce.chunk_id
+            WHERE c.doc_id IN ({_placeholders(len(auth_doc_ids))})
+            ORDER BY e.entity_id
+            """,
+            auth_doc_ids,
+        ).fetchall()
+        return {row["entity_id"]: self._row_to_entity(row) for row in rows}
+
+    def get_authorized_relations(
+        self,
+        user: UserContext,
+        rbac: RBACPolicyEngine,
+    ) -> list[Relation]:
+        """Return ONLY relations backed by an authorized document and authorized endpoints."""
+        auth_doc_ids = sorted(doc.doc_id for doc in self.get_authorized_documents(user, rbac))
+        if not auth_doc_ids:
+            return []
+
+        auth_entities = self.get_authorized_entities(user, rbac)
+        rows = self._conn.execute(
+            f"""
+            SELECT * FROM relations
+            WHERE doc_id IN ({_placeholders(len(auth_doc_ids))})
+            ORDER BY relation_id
+            """,
+            auth_doc_ids,
+        ).fetchall()
+
+        return [
+            rel
+            for rel in (self._row_to_relation(row) for row in rows)
+            if rel.source_entity_id in auth_entities and rel.target_entity_id in auth_entities
+        ]
+
+    def get_chunk_ids_for_entities(
+        self,
+        user: UserContext,
+        rbac: RBACPolicyEngine,
+        entity_ids: Iterable[str],
+    ) -> dict[str, list[str]]:
+        """Map each requested entity_id to RBAC-authorized chunk_ids mentioning it."""
+        target_ids = sorted(set(entity_ids))
+        auth_doc_ids = sorted(doc.doc_id for doc in self.get_authorized_documents(user, rbac))
+        if not target_ids or not auth_doc_ids:
+            return {}
+
+        rows = self._conn.execute(
+            f"""
+            SELECT DISTINCT ce.entity_id, ce.chunk_id
+            FROM chunk_entities ce
+            JOIN chunks c ON c.chunk_id = ce.chunk_id
+            WHERE ce.entity_id IN ({_placeholders(len(target_ids))})
+              AND c.doc_id IN ({_placeholders(len(auth_doc_ids))})
+            ORDER BY ce.entity_id, ce.chunk_id
+            """,
+            [*target_ids, *auth_doc_ids],
+        ).fetchall()
+
+        mapping: dict[str, list[str]] = {}
+        for row in rows:
+            mapping.setdefault(row["entity_id"], []).append(row["chunk_id"])
+        return mapping
+
+    def get_stats(self) -> dict[str, int]:
+        """Return aggregate row counts across all core tables."""
+        tables = ("documents", "chunks", "entities", "chunk_entities", "relations")
+        return {
+            table: int(self._conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+            for table in tables
+        }

@@ -44,7 +44,7 @@ Documents (EN/SQ) ─► Structural Parser & Section Chunker (SHA-256 idempotent
 ## Roadmap
 
 - [x] **Phase 1:** Clean architecture scaffold, typed ontology & domain models, deny-by-default RBAC/ABAC policy engine, structural section-aware document ingestion, bilingual EN/SQ financial & compliance corpus, unit tests.
-- [ ] **Phase 2:** Persistent SQLite Property Knowledge Graph, bilingual entity/relation extraction & canonicalization, multi-hop traversal, impact analysis (blast radius), graph centrality.
+- [x] **Phase 2:** Persistent SQLite Property Knowledge Graph, bilingual entity/relation extraction & canonicalization, multi-hop traversal, impact analysis (blast radius), graph centrality.
 - [ ] **Phase 3:** Hybrid Retrieval Engine (SQLite FTS5 BM25 + Semantic Vectors + Graph Expansion + RRF) with pre-retrieval RBAC enforcement and score explainability.
 - [ ] **Phase 4:** Grounded RAG Answer Engine, verbatim citation & numeric claim verifier, policy conflict detector, pluggable LLM adapters, immutable compliance audit trail.
 - [ ] **Phase 5:** Automated 30+ case Bilingual Evaluation & Adversarial RBAC Security Benchmark (`Recall@K`, `MRR`, `NDCG`, `Citation Groundedness`, `RBAC Leakage = 0%`).
