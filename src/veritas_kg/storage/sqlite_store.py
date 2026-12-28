@@ -100,6 +100,31 @@ CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
     text,
     tokenize='unicode61 remove_diacritics 2'
 );
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id TEXT UNIQUE NOT NULL,
+    timestamp_utc TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    tenant_id TEXT NOT NULL,
+    department TEXT NOT NULL,
+    clearance TEXT NOT NULL,
+    roles_json TEXT NOT NULL,
+    query_text TEXT NOT NULL,
+    language TEXT NOT NULL,
+    authorized_doc_count INTEGER NOT NULL,
+    retrieved_chunk_ids_json TEXT NOT NULL,
+    cited_chunk_ids_json TEXT NOT NULL,
+    seed_entity_ids_json TEXT NOT NULL,
+    abstained INTEGER NOT NULL,
+    abstain_reason TEXT,
+    verification_passed INTEGER NOT NULL,
+    groundedness_score REAL NOT NULL,
+    provider_name TEXT NOT NULL,
+    latency_ms REAL NOT NULL,
+    prev_hash TEXT NOT NULL,
+    entry_hash TEXT NOT NULL
+);
 """
 
 
@@ -540,8 +565,13 @@ class SQLiteKnowledgeStore:
 
     def get_stats(self) -> dict[str, int]:
         """Return aggregate row counts across all core tables."""
-        tables = ("documents", "chunks", "entities", "chunk_entities", "relations")
+        tables = ("documents", "chunks", "entities", "chunk_entities", "relations", "audit_logs")
         return {
             table: int(self._conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
             for table in tables
         }
+
+    @property
+    def connection(self) -> sqlite3.Connection:
+        """Expose underlying SQLite connection for transactional sub-modules."""
+        return self._conn
