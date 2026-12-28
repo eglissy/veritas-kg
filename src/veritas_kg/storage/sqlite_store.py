@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections.abc import Iterable
 from pathlib import Path
@@ -89,11 +90,39 @@ CREATE INDEX IF NOT EXISTS idx_chunk_entities_entity_id ON chunk_entities(entity
 CREATE INDEX IF NOT EXISTS idx_relations_source ON relations(source_entity_id);
 CREATE INDEX IF NOT EXISTS idx_relations_target ON relations(target_entity_id);
 CREATE INDEX IF NOT EXISTS idx_relations_doc_id ON relations(doc_id);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
+    chunk_id UNINDEXED,
+    doc_id UNINDEXED,
+    doc_header,
+    section_path,
+    clause_id,
+    text,
+    tokenize='unicode61 remove_diacritics 2'
+);
 """
+
+
+_FTS_TOKEN_RE = re.compile(r"[0-9A-Za-zÀ-ÖØ-öø-ÿ_-]{2,}")
 
 
 def _placeholders(count: int) -> str:
     return ", ".join("?" for _ in range(count))
+
+
+def _build_safe_fts_query(query: str) -> str:
+    """Convert raw user text into a safe, injection-proof FTS5 OR query."""
+    tokens: list[str] = []
+    seen: set[str] = set()
+    for raw_tok in _FTS_TOKEN_RE.findall(query):
+        cleaned = raw_tok.strip("-_").lower()
+        if len(cleaned) < 2 or cleaned in seen:
+            continue
+        seen.add(cleaned)
+        # Double-quote every token so hyphens (e.g. POL-FIN-001) never trigger FTS operators
+        escaped = cleaned.replace('"', '""')
+        tokens.append(f'"{escaped}"')
+    return " OR ".join(tokens)
 
 
 class SQLiteKnowledgeStore:
@@ -150,6 +179,7 @@ class SQLiteKnowledgeStore:
         with self._conn:
             if existing is not None:
                 # Cascades delete old chunks, chunk_entities, and doc-scoped relations cleanly
+                self._conn.execute("DELETE FROM chunks_fts WHERE doc_id = ?", (doc.doc_id,))
                 self._conn.execute("DELETE FROM documents WHERE doc_id = ?", (doc.doc_id,))
 
             self._conn.execute(
@@ -201,6 +231,24 @@ class SQLiteKnowledgeStore:
                         chunk.content_hash,
                         chunk.char_start,
                         chunk.char_end,
+                    )
+                    for chunk in ingestion_result.chunks
+                ],
+            )
+
+            self._conn.executemany(
+                """
+                INSERT INTO chunks_fts (chunk_id, doc_id, doc_header, section_path, clause_id, text)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        chunk.chunk_id,
+                        chunk.doc_id,
+                        f"{doc.doc_id} {doc.title}",
+                        chunk.section_path,
+                        chunk.clause_id or "",
+                        chunk.text,
                     )
                     for chunk in ingestion_result.chunks
                 ],
@@ -459,6 +507,36 @@ class SQLiteKnowledgeStore:
         for row in rows:
             mapping.setdefault(row["entity_id"], []).append(row["chunk_id"])
         return mapping
+
+    def search_bm25_authorized(
+        self,
+        user: UserContext,
+        rbac: RBACPolicyEngine,
+        query: str,
+        *,
+        top_k: int = 10,
+    ) -> list[tuple[str, float]]:
+        """Run pre-filtered SQLite FTS5 BM25 search strictly over RBAC-authorized documents.
+
+        Returns list of `(chunk_id, positive_bm25_score)` sorted descending by relevance.
+        """
+        auth_doc_ids = sorted(doc.doc_id for doc in self.get_authorized_documents(user, rbac))
+        fts_query = _build_safe_fts_query(query)
+        if not auth_doc_ids or not fts_query or top_k <= 0:
+            return []
+
+        rows = self._conn.execute(
+            f"""
+            SELECT chunk_id, -bm25(chunks_fts, 0.0, 0.0, 2.5, 2.0, 1.5, 1.0) AS score
+            FROM chunks_fts
+            WHERE chunks_fts MATCH ?
+              AND doc_id IN ({_placeholders(len(auth_doc_ids))})
+            ORDER BY score DESC, chunk_id ASC
+            LIMIT ?
+            """,
+            [fts_query, *auth_doc_ids, top_k],
+        ).fetchall()
+        return [(row["chunk_id"], round(float(row["score"]), 6)) for row in rows]
 
     def get_stats(self) -> dict[str, int]:
         """Return aggregate row counts across all core tables."""
