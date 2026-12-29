@@ -465,6 +465,12 @@ class SQLiteKnowledgeStore:
         if not auth_doc_ids:
             return {}
 
+        auth_doc_set = set(auth_doc_ids)
+        stored_doc_ids = {
+            row["doc_id"]
+            for row in self._conn.execute("SELECT doc_id FROM documents").fetchall()
+        }
+
         rows = self._conn.execute(
             f"""
             SELECT DISTINCT e.*
@@ -476,7 +482,17 @@ class SQLiteKnowledgeStore:
             """,
             auth_doc_ids,
         ).fetchall()
-        return {row["entity_id"]: self._row_to_entity(row) for row in rows}
+
+        authorized: dict[str, Entity] = {}
+        for row in rows:
+            entity = self._row_to_entity(row)
+            # Enforce strict target-document RBAC for POLICY entities referencing stored docs
+            if entity.entity_type == EntityType.POLICY:
+                target_doc = str(entity.properties.get("doc_id", "")).upper()
+                if target_doc in stored_doc_ids and target_doc not in auth_doc_set:
+                    continue
+            authorized[entity.entity_id] = entity
+        return authorized
 
     def get_authorized_relations(
         self,

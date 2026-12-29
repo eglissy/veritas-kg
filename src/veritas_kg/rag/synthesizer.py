@@ -191,6 +191,7 @@ class DeterministicGroundedSynthesizer:
 
         orig_terms = _tokenize(query) - _STOPWORDS
         exp_terms = _tokenize(retrieval.expanded_query) - _STOPWORDS
+        queried_policies = {m.group(1).upper() for m in _POLICY_CODE_RE.finditer(query)}
         seed_aliases = {
             _strip_accents(alias).lower()
             for ent in retrieval.seed_entities
@@ -204,6 +205,7 @@ class DeterministicGroundedSynthesizer:
                 for s in _SENTENCE_SPLIT_RE.split(hit.chunk.text)
                 if len(s.strip()) >= 20
             ]
+            explicit_doc_bonus = 2.0 if hit.chunk.doc_id.upper() in queried_policies else 0.0
             for sent in raw_sentences:
                 clean_sent = re.sub(r"^\s*[-*•]\s*", "", sent).strip()
                 clean_sent = clean_sent.replace("**", "")
@@ -217,9 +219,10 @@ class DeterministicGroundedSynthesizer:
 
                 score = (
                     2.5 * orig_overlap
-                    + 0.8 * exp_overlap
+                    + 1.5 * exp_overlap
                     + 1.5 * min(entity_hits, 3)
                     + 0.4 * has_quant
+                    + explicit_doc_bonus
                     + (1.2 / (1 + rank_idx))
                 )
                 scored_sentences.append((score, hit, clean_sent))
@@ -300,16 +303,12 @@ class DeterministicGroundedSynthesizer:
         if not retrieval.hits:
             return "no_authorized_hits"
 
-        # 1. If the user explicitly asks for a specific policy ID that is NOT in authorized context, abstain!
+        # 1. Every explicitly queried policy ID MUST be present among authorized retrieved documents
+        # (prevents answering about a CONFIDENTIAL/RESTRICTED policy merely mentioned in a footnote).
         queried_policies = {m.group(1).upper() for m in _POLICY_CODE_RE.finditer(query)}
         if queried_policies:
             retrieved_policies = {hit.chunk.doc_id.upper() for hit in retrieval.hits}
-            mentioned_policies = {
-                m.group(1).upper()
-                for hit in retrieval.hits
-                for m in _POLICY_CODE_RE.finditer(hit.chunk.text)
-            }
-            if queried_policies.isdisjoint(retrieved_policies | mentioned_policies):
+            if not queried_policies.issubset(retrieved_policies):
                 return "referenced_policy_unavailable"
 
         # 2. Check lexical coverage of distinctive query terms across retrieved authorized chunks
