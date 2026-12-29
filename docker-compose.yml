@@ -1,0 +1,21 @@
+services:
+  veritas-kg:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: veritas-kg-api
+    ports:
+      - "8001:8001"
+    environment:
+      - VERITAS_ENV=production
+      - VERITAS_DB_PATH=/app/data/veritas_kg.db
+      # Optional external LLM synthesizer (leave unset for deterministic zero-hallucination mode)
+      # - OPENAI_API_KEY=${OPENAI_API_KEY}
+      # - VERITAS_LLM_BASE_URL=${VERITAS_LLM_BASE_URL:-https://api.openai.com/v1}
+      # - VERITAS_LLM_MODEL=${VERITAS_LLM_MODEL:-gpt-4o-mini}
+    volumes:
+      - veritas_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  veritas_data:

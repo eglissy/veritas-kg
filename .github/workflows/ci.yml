@@ -1,0 +1,47 @@
+name: Veritas-KG CI & Security Benchmark
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: [ "3.11", "3.12" ]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run full unit & API test suite
+        env:
+          PYTHONPATH: src
+        run: pytest -v
+
+      - name: Run 32-case bilingual RAG & Adversarial RBAC Security Benchmark (0.0% leakage gate)
+        env:
+          PYTHONPATH: src
+        run: python -m veritas_kg.evals --save-reports
+
+      - name: Upload evaluation report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: veritas-kg-eval-report-py${{ matrix.python-version }}
+          path: |
+            reports/eval_summary.md
+            reports/eval_latest.json

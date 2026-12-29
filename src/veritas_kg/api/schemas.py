@@ -1,0 +1,58 @@
+"""Pydantic v2 request and response schemas for Veritas-KG REST API."""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+
+class UserContextRequest(BaseModel):
+    """Authenticated principal attributes supplied for pre-retrieval RBAC enforcement."""
+
+    user_id: str = Field(..., min_length=1, examples=["u-auditor"])
+    tenant_id: str = Field(default="fincore-eu", min_length=1)
+    roles: list[str] = Field(default_factory=lambda: ["internal_auditor"])
+    department: str = Field(..., min_length=1, examples=["audit"])
+    clearance: str = Field(
+        default="INTERNAL",
+        description="One of PUBLIC, INTERNAL, CONFIDENTIAL, RESTRICTED",
+    )
+    preferred_language: str = Field(default="en", pattern="^(en|sq)$")
+
+
+class QueryRequest(BaseModel):
+    """Hybrid Graph + RAG query request."""
+
+    user: UserContextRequest
+    query: str = Field(..., min_length=2, max_length=2000)
+    top_k: int = Field(default=5, ge=1, le=15)
+
+
+class IngestDocumentRequest(BaseModel):
+    """Runtime Markdown policy ingestion payload with frontmatter."""
+
+    source_name: str = Field(..., min_length=3, examples=["POL-NEW-007.md"])
+    markdown_content: str = Field(..., min_length=20)
+
+
+class GraphOverviewRequest(BaseModel):
+    """Request to fetch the user's RBAC-filtered Knowledge Graph."""
+
+    user: UserContextRequest
+    top_centrality: int = Field(default=12, ge=1, le=50)
+
+
+class ImpactAnalysisRequest(BaseModel):
+    """Blast-radius impact analysis request for an entity."""
+
+    user: UserContextRequest
+    entity_id: str = Field(..., min_length=3, examples=["POLICY::pol_fin_001"])
+    max_hops: int = Field(default=2, ge=1, le=4)
+
+
+class ShortestPathRequest(BaseModel):
+    """Shortest provenance-backed graph path between two entities."""
+
+    user: UserContextRequest
+    source_entity_id: str = Field(..., min_length=3)
+    target_entity_id: str = Field(..., min_length=3)
+    max_hops: int = Field(default=5, ge=1, le=6)

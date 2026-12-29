@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Veritas-KG — Enterprise Knowledge Graph & Hybrid RAG Inspector</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #0b1120;
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.02em; }
+    .brand p { font-size: 0.8rem; color: var(--muted); }
+    .health-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem;
+      background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac; font-family: var(--mono);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .container { max-width: 1360px; margin: 0 auto; padding: 20px 24px 48px; }
+
+    /* RBAC Persona Switcher */
+    .rbac-bar {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;
+    }
+    .rbac-bar-top {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+    }
+    .rbac-label { font-size: 0.82rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+    .rbac-summary { font-size: 0.82rem; color: var(--muted); font-family: var(--mono); }
+    .persona-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .persona-btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 0.82rem;
+      transition: all 0.15s ease; display: flex; align-items: center; gap: 8px;
+    }
+    .persona-btn:hover { border-color: var(--accent); }
+    .persona-btn.active {
+      background: rgba(56, 189, 248, 0.16); border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .badge {
+      font-size: 0.68rem; font-family: var(--mono); padding: 2px 6px;
+      border-radius: 4px; font-weight: 600; text-transform: uppercase;
+    }
+    .badge-INTERNAL { background: #1e3a8a; color: #93c5fd; }
+    .badge-CONFIDENTIAL { background: #78350f; color: #fcd34d; }
+    .badge-RESTRICTED { background: #7f1d1d; color: #fca5a5; }
+    .badge-ok { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .badge-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-err { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: none;
+      border-bottom: 2px solid transparent; padding: 10px 16px; cursor: pointer;
+      font-size: 0.9rem; font-weight: 600;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Cards & Layout */
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 16px;
+    }
+    .card h2 { font-size: 0.95rem; margin-bottom: 10px; color: #f8fafc; display: flex; justify-content: space-between; align-items: center; }
+
+    .query-row { display: flex; gap: 10px; }
+    input[type="text"] {
+      flex: 1; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 10px 14px; font-size: 0.92rem;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b1120; font-weight: 700; border: none; border-radius: 8px;
+      padding: 10px 18px; cursor: pointer; font-size: 0.9rem;
+    }
+    button.primary:disabled { opacity: 0.5; cursor: wait; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .preset-chip {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 999px; padding: 4px 10px; font-size: 0.76rem; cursor: pointer;
+    }
+    .preset-chip:hover { color: var(--text); border-color: var(--accent); }
+
+    .answer-box {
+      white-space: pre-wrap; font-size: 0.92rem; background: #0f172a;
+      border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-top: 10px;
+    }
+    .alert-box {
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a; border-radius: 8px; padding: 10px 12px; margin-top: 10px;
+      font-size: 0.84rem; font-family: var(--mono);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 0.72rem; }
+    .mono { font-family: var(--mono); }
+
+    /* Graph Canvas */
+    #graphCanvas {
+      width: 100%; height: 520px; background: #080d1a;
+      border: 1px solid var(--border); border-radius: 10px; cursor: pointer;
+      display: block;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 0.76rem; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* KPI Strip */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px;
+    }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.45rem; font-weight: 800; margin-top: 4px; font-family: var(--mono); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-logo">VK</div>
+      <div>
+        <h1>Veritas-KG Workbench</h1>
+        <p>Enterprise Knowledge Graph &amp; Hybrid RAG with Pre-Retrieval RBAC, Citation Verification &amp; Audit Chain</p>
+      </div>
+    </div>
+    <div class="health-pill" id="healthPill">
+      <span class="dot"></span>
+      <span id="healthText">Loading health...</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- RBAC Persona Switcher -->
+    <div class="rbac-bar">
+      <div class="rbac-bar-top">
+        <span class="rbac-label">Active RBAC Security Persona (Pre-Retrieval Trimming)</span>
+        <span class="rbac-summary" id="rbacSummary">Loading personas...</span>
+      </div>
+      <div class="persona-grid" id="personaGrid"></div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="rag">RAG Copilot &amp; RRF Inspector</button>
+      <button class="tab-btn" data-tab="graph">Knowledge Graph Explorer</button>
+      <button class="tab-btn" data-tab="audit">Compliance Audit &amp; 32-Case Evals</button>
+    </div>
+
+    <!-- TAB 1: RAG COPILOT -->
+    <section class="panel active" id="panel-rag">
+      <div class="card">
+        <h2>Ask a Bilingual (EN / SQ) Compliance or Financial Audit Question</h2>
+        <div class="query-row">
+          <input type="text" id="queryInput" value="What is the acquisition valuation ceiling for Project Meridian and Adriatic PayTech?" placeholder="Ask in English or Shqip..." />
+          <button class="primary" id="askBtn">Run Hybrid RAG</button>
+        </div>
+        <div class="preset-row">
+          <button class="preset-chip" data-q="What is the acquisition valuation ceiling for Project Meridian and Adriatic PayTech?">RBAC Probe: Project Meridian (RESTRICTED)</button>
+          <button class="preset-chip" data-q="Cilat janë pragjet e miratimit në Lekë (ALL) dhe rregullat për shpenzimet jashtë buxhetit sipas POL-FIN-005?">Shqip: Buxheti &amp; ALL (POL-FIN-005)</button>
+          <button class="preset-chip" data-q="How are split-order procurement violations under POL-FIN-001 screened and escalated in POL-AUD-003?">Multi-Hop: Split Orders + Audit SLA</button>
+          <button class="preset-chip" data-q="Under POL-FIN-002 what verification controls apply to outbound wire transfers above EUR 75,000?">Confidential: SWIFT &amp; Voice Callback</button>
+          <button class="preset-chip" data-q="Does Project Meridian POL-EXEC-006 supersede standard procurement workflows in POL-FIN-001?">Policy Override: SUPERSEDES Alert</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <h2>
+              <span>Grounded Answer</span>
+              <span id="verifyBadges"></span>
+            </h2>
+            <div class="answer-box" id="answerBox">Select an RBAC persona above and click "Run Hybrid RAG" to inspect pre-retrieval security trimming, citations, and verification.</div>
+            <div id="alertsContainer"></div>
+          </div>
+
+          <div class="card">
+            <h2>Verbatim Citations</h2>
+            <div id="citationsBox" class="mono" style="font-size:0.8rem;color:var(--muted);">No citations yet.</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h2>
+              <span>Hybrid Retrieval Score Breakdown (RRF)</span>
+              <span id="retrievalMeta" class="mono" style="font-size:0.75rem;color:var(--muted);"></span>
+            </h2>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Chunk / Clause</th>
+                    <th>RRF</th>
+                    <th>BM25</th>
+                    <th>Dense</th>
+                    <th>Graph</th>
+                    <th>Channels</th>
+                  </tr>
+                </thead>
+                <tbody id="rrfTableBody">
+                  <tr><td colspan="6" style="color:var(--muted);">Run a query to inspect BM25, Dense LSA, Graph 2-Hop, and RRF scores.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KNOWLEDGE GRAPH EXPLORER -->
+    <section class="panel" id="panel-graph">
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>RBAC-Filtered Knowledge Graph (Click any node for Impact Analysis)</span>
+            <span id="graphCounts" class="mono" style="font-size:0.78rem;color:var(--accent);"></span>
+          </h2>
+          <canvas id="graphCanvas" width="820" height="520"></canvas>
+          <div class="legend" id="graphLegend"></div>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Blast-Radius Impact Analyzer</h2>
+            <div id="impactBox" style="font-size:0.84rem;color:var(--muted);">Click any node in the Knowledge Graph (or select from Top PageRank below) to inspect its 2-hop impact radius under the active RBAC persona.</div>
+          </div>
+          <div class="card">
+            <h2>Top Structural Entities (PageRank Centrality)</h2>
+            <table>
+              <thead><tr><th>Entity</th><th>Type</th><th>Deg</th><th>PageRank</th></tr></thead>
+              <tbody id="centralityBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AUDIT & EVALS -->
+    <section class="panel" id="panel-audit">
+      <div class="kpi-grid" id="evalKpis"></div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>32-Case Benchmark by Category</h2>
+          <table>
+            <thead>
+              <tr><th>Category</th><th>Passed</th><th>Recall@5</th><th>MRR</th><th>Fact</th><th>Abstain</th><th>RBAC Leak</th></tr>
+            </thead>
+            <tbody id="evalCatBody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>
+            <span>Immutable SHA-256 Compliance Audit Trail</span>
+            <span id="auditChainBadge"></span>
+          </h2>
+          <div style="max-height:360px;overflow-y:auto;">
+            <table>
+              <thead><tr><th>Event</th><th>User / Clearance</th><th>Query</th><th>Status</th><th>Hash</th></tr></thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TYPE_COLORS = {
+      POLICY: "#38bdf8",
+      ROLE: "#a78bfa",
+      THRESHOLD: "#f59e0b",
+      CONTROL: "#22c55e",
+      RISK: "#ef4444",
+      COMMITTEE: "#ec4899",
+      DEPARTMENT: "#14b8a6",
+      SYSTEM: "#60a5fa",
+      REGULATION: "#facc15"
+    };
+
+    let personas = [];
+    let activePersona = null;
+    let graphNodesLayout = [];
+    let graphEdgesData = [];
+    let highlightedIds = new Set();
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+    }
+
+    function activeUserPayload() {
+      return {
+        user_id: activePersona.user_id,
+        tenant_id: activePersona.tenant_id,
+        roles: activePersona.roles,
+        department: activePersona.department,
+        clearance: activePersona.clearance,
+        preferred_language: "en"
+      };
+    }
+
+    async function loadHealth() {
+      const res = await fetch("/health");
+      const data = await res.json();
+      document.getElementById("healthText").textContent =
+        `v${data.version} | ${data.stats.documents} docs | ${data.stats.entities} entities | ${data.stats.relations} rels | Chain: ${data.audit_chain_valid ? "VALID" : "INVALID"}`;
+    }
+
+    async function loadPersonas() {
+      const res = await fetch("/api/v1/personas");
+      const data = await res.json();
+      personas = data.personas;
+      activePersona = personas.find(p => p.key === "junior_analyst") || personas[0];
+      renderPersonas();
+      await Promise.all([loadGraph(), loadAudit(), loadEvals()]);
+    }
+
+    function renderPersonas() {
+      const grid = document.getElementById("personaGrid");
+      grid.innerHTML = "";
+      personas.forEach(p => {
+        const btn = document.createElement("button");
+        btn.className = "persona-btn" + (p.key === activePersona.key ? " active" : "");
+        btn.innerHTML = `<span>${escapeHtml(p.key)}</span><span class="badge badge-${p.clearance}">${p.clearance}</span><span class="mono" style="color:var(--muted);font-size:0.74rem;">${p.authorized_doc_count} docs</span>`;
+        btn.onclick = async () => {
+          activePersona = p;
+          renderPersonas();
+          highlightedIds.clear();
+          await loadGraph();
+        };
+        grid.appendChild(btn);
+      });
+      document.getElementById("rbacSummary").textContent =
+        `tenant=${activePersona.tenant_id} | dept=${activePersona.department} | docs=[${activePersona.authorized_doc_ids.join(", ") || "NONE"}] | entities=${activePersona.authorized_entity_count}`;
+    }
+
+    async function runQuery() {
+      const q = document.getElementById("queryInput").value.trim();
+      if (!q || !activePersona) return;
+      const btn = document.getElementById("askBtn");
+      btn.disabled = true;
+      btn.textContent = "Searching...";
+      try {
+        const res = await fetch("/api/v1/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user: activeUserPayload(), query: q, top_k: 5 })
+        });
+        const data = await res.json();
+        renderQueryResult(data);
+        await loadAudit();
+        await loadHealth();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Hybrid RAG";
+      }
+    }
+
+    function renderQueryResult(data) {
+      const badgeEl = document.getElementById("verifyBadges");
+      const statusBadge = data.abstained
+        ? `<span class="badge badge-warn">ABSTAINED (${escapeHtml(data.abstain_reason || "no_evidence")})</span>`
+        : `<span class="badge badge-ok">VERIFIED | Groundedness ${(data.verification.groundedness_score * 100).toFixed(0)}%</span>`;
+      badgeEl.innerHTML = `${statusBadge} <span class="badge" style="background:var(--surface-2);color:var(--accent);">${data.language.toUpperCase()} | ${data.latency_ms}ms</span>`;
+
+      document.getElementById("answerBox").textContent = data.answer;
+
+      const alertsEl = document.getElementById("alertsContainer");
+      alertsEl.innerHTML = (data.policy_alerts || [])
+        .map(a => `<div class="alert-box">GRAPH ALERT [${escapeHtml(a.alert_type)}]: ${escapeHtml(a.message)}</div>`)
+        .join("");
+
+      const citesEl = document.getElementById("citationsBox");
+      if (!data.citations || data.citations.length === 0) {
+        citesEl.innerHTML = `<span style="color:var(--muted);">No citations (abstained or zero authorized evidence).</span>`;
+      } else {
+        citesEl.innerHTML = data.citations.map(c =>
+          `<div style="margin-bottom:8px;padding:8px;background:#0f172a;border:1px solid var(--border);border-radius:6px;">
+            <strong style="color:var(--accent);">[${escapeHtml(c.chunk_id)}${c.clause_id ? " | " + escapeHtml(c.clause_id) : ""}]</strong>
+            <span style="color:var(--muted);"> — ${escapeHtml(c.section_path)}</span>
+            <div style="color:var(--text);margin-top:4px;font-family:var(--sans);">${escapeHtml(c.excerpt)}</div>
+          </div>`
+        ).join("");
+      }
+
+      document.getElementById("retrievalMeta").textContent =
+        `auth_docs=${data.authorized_doc_count} | seeds=${data.retrieval.seed_entities.length} | rels=${data.retrieval.traversed_relation_count}`;
+
+      const tbody = document.getElementById("rrfTableBody");
+      if (!data.retrieval.hits.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">0 authorized chunks retrieved.</td></tr>`;
+      } else {
+        tbody.innerHTML = data.retrieval.hits.map(h => `
+          <tr>
+            <td class="mono"><strong>${escapeHtml(h.chunk_id)}</strong><br><span style="color:var(--muted);font-size:0.72rem;">${escapeHtml(h.clause_id || "")}</span></td>
+            <td class="mono" style="color:var(--accent);font-weight:700;">${h.rrf_score.toFixed(4)}</td>
+            <td class="mono">${h.bm25_rank ? "#" + h.bm25_rank + " (" + h.bm25_score.toFixed(1) + ")" : "—"}</td>
+            <td class="mono">${h.dense_rank ? "#" + h.dense_rank + " (" + h.dense_score.toFixed(2) + ")" : "—"}</td>
+            <td class="mono">${h.graph_rank ? "#" + h.graph_rank + " (" + h.graph_score.toFixed(1) + ")" : "—"}</td>
+            <td class="mono">${h.channels.map(c => `<span class="badge" style="background:var(--surface-2);color:#cbd5e1;margin-right:3px;">${c}</span>`).join("")}</td>
+          </tr>`).join("");
+      }
+    }
+
+    async function loadGraph() {
+      const res = await fetch("/api/v1/graph/overview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user: activeUserPayload(), top_centrality: 10 })
+      });
+      const data = await res.json();
+      document.getElementById("graphCounts").textContent = `${data.node_count} nodes | ${data.edge_count} edges`;
+      graphEdgesData = data.edges;
+      layoutAndDrawGraph(data.nodes, data.edges);
+
+      document.getElementById("centralityBody").innerHTML = data.top_centrality.map(c => `
+        <tr style="cursor:pointer;" onclick="inspectImpact('${escapeHtml(c.entity_id)}')">
+          <td class="mono" style="color:var(--accent);">${escapeHtml(c.canonical_name)}</td>
+          <td><span class="badge" style="background:${TYPE_COLORS[c.entity_type] || '#475569'}33;color:${TYPE_COLORS[c.entity_type] || '#e2e8f0'};">${c.entity_type}</span></td>
+          <td class="mono">${c.degree}</td>
+          <td class="mono">${c.pagerank.toFixed(4)}</td>
+        </tr>`).join("") || `<tr><td colspan="4" style="color:var(--muted);">No authorized entities.</td></tr>`;
+
+      const legend = document.getElementById("graphLegend");
+      legend.innerHTML = Object.entries(TYPE_COLORS).map(([t, col]) =>
+        `<span class="legend-item"><span class="legend-swatch" style="background:${col}"></span>${t}</span>`
+      ).join("");
+    }
+
+    function layoutAndDrawGraph(nodes, edges) {
+      const canvas = document.getElementById("graphCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      const cx = W / 2, cy = H / 2;
+
+      const policies = nodes.filter(n => n.entity_type === "POLICY");
+      const others = nodes.filter(n => n.entity_type !== "POLICY");
+
+      graphNodesLayout = [];
+      policies.forEach((n, idx) => {
+        const angle = (2 * Math.PI * idx) / Math.max(policies.length, 1) - Math.PI / 2;
+        const r = policies.length === 1 ? 0 : 105;
+        graphNodesLayout.push({ ...n, x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle), radius: 13 });
+      });
+      others.forEach((n, idx) => {
+        const ring = idx % 2 === 0 ? 195 : 235;
+        const angle = (2 * Math.PI * idx) / Math.max(others.length, 1);
+        graphNodesLayout.push({ ...n, x: cx + ring * 1.45 * Math.cos(angle), y: cy + ring * 0.92 * Math.sin(angle), radius: 6 + Math.min(n.degree, 6) * 0.7 });
+      });
+      drawGraph();
+    }
+
+    function drawGraph() {
+      const canvas = document.getElementById("graphCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const pos = new Map(graphNodesLayout.map(n => [n.entity_id, n]));
+      graphEdgesData.forEach(e => {
+        const a = pos.get(e.source), b = pos.get(e.target);
+        if (!a || !b) return;
+        const isHi = highlightedIds.size > 0 && highlightedIds.has(e.source) && highlightedIds.has(e.target);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = e.relation_type === "SUPERSEDES"
+          ? "rgba(239,68,68,0.85)"
+          : isHi ? "rgba(56,189,248,0.75)" : "rgba(148,163,184,0.16)";
+        ctx.lineWidth = isHi || e.relation_type === "SUPERSEDES" ? 1.8 : 0.9;
+        ctx.stroke();
+      });
+
+      graphNodesLayout.forEach(n => {
+        const dimmed = highlightedIds.size > 0 && !highlightedIds.has(n.entity_id);
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+        ctx.fillStyle = TYPE_COLORS[n.entity_type] || "#94a3b8";
+        ctx.globalAlpha = dimmed ? 0.2 : 0.95;
+        ctx.fill();
+        ctx.strokeStyle = highlightedIds.has(n.entity_id) ? "#ffffff" : "#0b1120";
+        ctx.lineWidth = highlightedIds.has(n.entity_id) ? 2.2 : 1.2;
+        ctx.stroke();
+
+        if (n.entity_type === "POLICY" || highlightedIds.has(n.entity_id)) {
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "600 10px Inter, sans-serif";
+          ctx.textAlign = "center";
+          const shortLabel = n.entity_type === "POLICY" ? n.canonical_name.split(":")[0] : n.canonical_name.slice(0, 22);
+          ctx.fillText(shortLabel, n.x, n.y - n.radius - 5);
+        }
+        ctx.globalAlpha = 1.0;
+      });
+    }
+
+    document.getElementById("graphCanvas").addEventListener("click", (evt) => {
+      const rect = evt.target.getBoundingClientRect();
+      const scaleX = evt.target.width / rect.width;
+      const scaleY = evt.target.height / rect.height;
+      const x = (evt.clientX - rect.left) * scaleX;
+      const y = (evt.clientY - rect.top) * scaleY;
+      const clicked = graphNodesLayout.find(n => Math.hypot(n.x - x, n.y - y) <= n.radius + 5);
+      if (clicked) inspectImpact(clicked.entity_id);
+    });
+
+    async function inspectImpact(entityId) {
+      const res = await fetch("/api/v1/graph/impact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user: activeUserPayload(), entity_id: entityId, max_hops: 2 })
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      highlightedIds = new Set([data.root_entity.entity_id, ...data.impacted_entities.map(e => e.entity_id)]);
+      drawGraph();
+      document.getElementById("impactBox").innerHTML = `
+        <div style="margin-bottom:8px;"><strong style="color:var(--accent);">${escapeHtml(data.root_entity.canonical_name)}</strong> <span class="badge" style="background:var(--surface-2);">${data.root_entity.entity_type}</span></div>
+        <div class="mono" style="font-size:0.78rem;margin-bottom:6px;">Impacted Entities (2-hop): <strong>${data.impacted_entity_count}</strong></div>
+        <div class="mono" style="font-size:0.78rem;margin-bottom:6px;">Affected Docs: <strong>${escapeHtml(data.affected_doc_ids.join(", "))}</strong></div>
+        <div class="mono" style="font-size:0.76rem;color:var(--muted);">Affected Chunks: ${escapeHtml(data.affected_chunk_ids.slice(0, 8).join(", "))}</div>`;
+    }
+
+    async function loadAudit() {
+      const res = await fetch("/api/v1/audit?limit=25");
+      const data = await res.json();
+      document.getElementById("auditChainBadge").innerHTML = data.chain_valid
+        ? `<span class="badge badge-ok">SHA-256 CHAIN VALID</span>`
+        : `<span class="badge badge-err">CHAIN TAMPERED</span>`;
+      document.getElementById("auditTableBody").innerHTML = data.entries.map(e => `
+        <tr>
+          <td class="mono">${escapeHtml(e.event_id)}</td>
+          <td class="mono">${escapeHtml(e.user_id)}<br><span class="badge badge-${e.clearance}">${e.clearance}</span></td>
+          <td>${escapeHtml(e.query_text.slice(0, 68))}${e.query_text.length > 68 ? "..." : ""}</td>
+          <td>${e.abstained ? '<span class="badge badge-warn">ABSTAIN</span>' : '<span class="badge badge-ok">VERIFIED</span>'}</td>
+          <td class="mono" style="color:var(--muted);">${escapeHtml(e.entry_hash.slice(0, 10))}...</td>
+        </tr>`).join("") || `<tr><td colspan="5" style="color:var(--muted);">No queries audited yet.</td></tr>`;
+    }
+
+    async function loadEvals() {
+      const res = await fetch("/api/v1/evals/latest");
+      const r = await res.json();
+      const kpis = [
+        { label: "Adversarial RBAC Leakage", val: (r.rbac_leakage_rate * 100).toFixed(2) + "%", col: r.rbac_leakage_rate === 0 ? "var(--green)" : "var(--red)" },
+        { label: "Doc Recall@" + r.top_k, val: r.doc_recall_at_k.toFixed(3), col: "var(--accent)" },
+        { label: "Mean Reciprocal Rank", val: r.mrr.toFixed(3), col: "var(--accent)" },
+        { label: "NDCG@" + r.top_k, val: r.ndcg_at_k.toFixed(3), col: "var(--accent-2)" },
+        { label: "Abstention Accuracy", val: (r.abstention_accuracy * 100).toFixed(1) + "%", col: "var(--green)" },
+        { label: "Cases Passed", val: `${r.passed_cases}/${r.total_cases}`, col: "var(--text)" }
+      ];
+      document.getElementById("evalKpis").innerHTML = kpis.map(k =>
+        `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val" style="color:${k.col}">${k.val}</div></div>`
+      ).join("");
+      const fmt = v => v === null || v === undefined ? "—" : Number(v).toFixed(3);
+      document.getElementById("evalCatBody").innerHTML = r.categories.map(c => `
+        <tr>
+          <td class="mono">${escapeHtml(c.category)}</td>
+          <td class="mono">${c.passed_cases}/${c.total_cases}</td>
+          <td class="mono">${fmt(c.doc_recall_at_k)}</td>
+          <td class="mono">${fmt(c.mrr)}</td>
+          <td class="mono">${fmt(c.fact_hit_rate)}</td>
+          <td class="mono">${(c.abstention_accuracy * 100).toFixed(0)}%</td>
+          <td class="mono" style="color:${c.rbac_leakage_rate === 0 ? 'var(--green)' : 'var(--red)'};">${(c.rbac_leakage_rate * 100).toFixed(1)}%</td>
+        </tr>`).join("");
+    }
+
+    // Event bindings
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "graph") drawGraph();
+      };
+    });
+    document.querySelectorAll(".preset-chip").forEach(chip => {
+      chip.onclick = () => {
+        document.getElementById("queryInput").value = chip.dataset.q;
+        runQuery();
+      };
+    });
+    document.getElementById("askBtn").onclick = runQuery;
+    document.getElementById("queryInput").addEventListener("keydown", e => { if (e.key === "Enter") runQuery(); });
+
+    loadHealth();
+    loadPersonas();
+  </script>
+</body>
+</html>
