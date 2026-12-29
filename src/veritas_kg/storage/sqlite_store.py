@@ -45,6 +45,18 @@ CREATE TABLE IF NOT EXISTS documents (
     ingested_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS document_versions (
+    version_seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    doc_id TEXT NOT NULL,
+    version TEXT NOT NULL,
+    effective_date TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    raw_text TEXT NOT NULL,
+    recorded_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_doc_versions_doc_id ON document_versions(doc_id, version_seq DESC);
+
 CREATE TABLE IF NOT EXISTS chunks (
     chunk_id TEXT PRIMARY KEY,
     doc_id TEXT NOT NULL REFERENCES documents(doc_id) ON DELETE CASCADE,
@@ -236,6 +248,22 @@ class SQLiteKnowledgeStore:
                 ),
             )
 
+            self._conn.execute(
+                """
+                INSERT INTO document_versions (
+                    doc_id, version, effective_date, content_hash, raw_text, recorded_at
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    doc.doc_id,
+                    doc.version,
+                    doc.effective_date,
+                    doc.content_hash,
+                    doc.raw_text,
+                    doc.ingested_at,
+                ),
+            )
+
             self._conn.executemany(
                 """
                 INSERT INTO chunks (
@@ -408,6 +436,41 @@ class SQLiteKnowledgeStore:
     def list_documents(self) -> list[Document]:
         rows = self._conn.execute("SELECT * FROM documents ORDER BY doc_id").fetchall()
         return [self._row_to_document(row) for row in rows]
+
+    def get_authorized_document(
+        self,
+        user: UserContext,
+        rbac: RBACPolicyEngine,
+        doc_id: str,
+    ) -> Document | None:
+        row = self._conn.execute(
+            "SELECT * FROM documents WHERE doc_id = ?",
+            (doc_id.strip().upper(),),
+        ).fetchone()
+        if row is None:
+            return None
+        doc = self._row_to_document(row)
+        return doc if rbac.can_access_document(user, doc).allowed else None
+
+    def get_document_versions(
+        self,
+        user: UserContext,
+        rbac: RBACPolicyEngine,
+        doc_id: str,
+    ) -> list[dict[str, Any]]:
+        """Return version history strictly if the user is authorized for `doc_id`."""
+        if self.get_authorized_document(user, rbac, doc_id) is None:
+            return []
+        rows = self._conn.execute(
+            """
+            SELECT version_seq, doc_id, version, effective_date, content_hash, raw_text, recorded_at
+            FROM document_versions
+            WHERE doc_id = ?
+            ORDER BY version_seq DESC
+            """,
+            (doc_id.strip().upper(),),
+        ).fetchall()
+        return [dict(row) for row in rows]
 
     def get_authorized_documents(
         self,

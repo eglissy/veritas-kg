@@ -101,7 +101,8 @@ class TestFastAPIPhase6(unittest.TestCase):
         ui_status, ui_headers, ui_body = _asgi_request(self.app, "GET", "/")
         self.assertEqual(ui_status, 200)
         self.assertIn("text/html", ui_headers.get("content-type", ""))
-        self.assertIn(b"Veritas-KG Workbench", ui_body)
+        self.assertIn(b"VERITAS-KG", ui_body)
+        self.assertIn(b"Conflict &amp; FX Auditor", ui_body)
 
     def test_personas_and_rbac_query_isolation_over_http(self) -> None:
         status, _, body = _asgi_request(self.app, "GET", "/api/v1/personas")
@@ -237,6 +238,70 @@ Critical cloud outages exceeding 4 hours must be reported to the CFO immediately
         self.assertEqual(ev["total_cases"], 32)
         self.assertEqual(ev["rbac_leakage_rate"], 0.0)
         self.assertTrue(ev["gates_passed"])
+
+    def test_documents_diff_compliance_audit_and_planner_endpoints(self) -> None:
+        # 1. Authorized document listing respects RBAC
+        s_docs, _, b_docs = _asgi_request(
+            self.app, "POST", "/api/v1/documents", json_body={"user": self.analyst}
+        )
+        self.assertEqual(s_docs, 200)
+        docs = json.loads(b_docs)["documents"]
+        self.assertEqual({d["doc_id"] for d in docs}, {"POL-FIN-001", "POL-SEC-004", "POL-FIN-005"})
+
+        # 2. Policy change simulation (diff + threshold delta + blast radius)
+        fin001 = next(d for d in docs if d["doc_id"] == "POL-FIN-001")
+        proposed = fin001["full_markdown"].replace("version: 2.3", "version: 2.4").replace(
+            "EUR 25,000", "EUR 35,000", 1
+        )
+        s_diff, _, b_diff = _asgi_request(
+            self.app,
+            "POST",
+            "/api/v1/documents/diff",
+            json_body={"user": self.analyst, "doc_id": "POL-FIN-001", "proposed_markdown": proposed},
+        )
+        self.assertEqual(s_diff, 200)
+        diff = json.loads(b_diff)
+        self.assertEqual(diff["overall_risk"], "HIGH")
+        self.assertGreaterEqual(len(diff["threshold_deltas"]), 1)
+        self.assertNotIn("POL-EXEC-006", diff["affected_doc_ids"])
+
+        # Analyst cannot simulate diff on RESTRICTED POL-EXEC-006
+        s_denied, _, _ = _asgi_request(
+            self.app,
+            "POST",
+            "/api/v1/documents/diff",
+            json_body={"user": self.analyst, "doc_id": "POL-EXEC-006", "proposed_markdown": proposed},
+        )
+        self.assertEqual(s_denied, 404)
+
+        # 3. Compliance FX parity & override audit
+        s_comp_an, _, b_comp_an = _asgi_request(
+            self.app,
+            "POST",
+            "/api/v1/compliance/audit",
+            json_body={"user": self.analyst, "fx_eur_to_all": 98.5},
+        )
+        self.assertEqual(s_comp_an, 200)
+        comp_an = json.loads(b_comp_an)
+        self.assertTrue(any(f["category"] == "FX_PARITY_DRIFT" for f in comp_an["findings"]))
+        self.assertFalse(any("POL-EXEC-006" in f["title"] for f in comp_an["findings"]))
+
+        # 4. Multi-hop query planner with MMR
+        s_plan, _, b_plan = _asgi_request(
+            self.app,
+            "POST",
+            "/api/v1/query/plan",
+            json_body={
+                "user": self.cfo,
+                "query": "Compare Tier 3 procurement rules in POL-FIN-001 and explain how split orders are audited under POL-AUD-003",
+                "top_k": 5,
+            },
+        )
+        self.assertEqual(s_plan, 200)
+        plan = json.loads(b_plan)
+        self.assertTrue(plan["decomposed"])
+        self.assertGreaterEqual(len(plan["sub_queries"]), 2)
+        self.assertGreaterEqual(len(plan["reranked_hits"]), 2)
 
 
 if __name__ == "__main__":

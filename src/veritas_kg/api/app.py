@@ -14,9 +14,12 @@ from fastapi.responses import HTMLResponse
 
 from veritas_kg import __version__
 from veritas_kg.api.schemas import (
+    ComplianceAuditRequest,
+    DocumentListRequest,
     GraphOverviewRequest,
     ImpactAnalysisRequest,
     IngestDocumentRequest,
+    PolicyDiffRequest,
     QueryRequest,
     ShortestPathRequest,
     UserContextRequest,
@@ -359,6 +362,122 @@ def create_app(
             except OSError:
                 pass
             return report.to_dict()
+
+    @application.post("/api/v1/documents")
+    def list_authorized_documents(request: DocumentListRequest) -> dict[str, Any]:
+        """Return RBAC-authorized documents with metadata, raw text, and version counts."""
+        engine = get_engine()
+        user = _to_user_context(request.user)
+        docs = engine.store.get_authorized_documents(user, engine.rbac)
+        items: list[dict[str, Any]] = []
+        for d in docs:
+            versions = engine.store.get_document_versions(user, engine.rbac, d.doc_id)
+            frontmatter_lines = [
+                "---",
+                f"doc_id: {d.doc_id}",
+                f"title: {d.title}",
+                f"language: {d.language}",
+                f"version: {d.version}",
+                f"effective_date: {d.effective_date}",
+                f"owner_department: {d.owner_department}",
+                f"tenant_id: {d.access_policy.tenant_id}",
+                f"clearance: {d.access_policy.clearance.name}",
+                f"allowed_departments: [{', '.join(sorted(d.access_policy.allowed_departments))}]",
+                f"allowed_roles: [{', '.join(sorted(d.access_policy.allowed_roles))}]",
+            ]
+            if d.access_policy.denied_roles:
+                frontmatter_lines.append(
+                    f"denied_roles: [{', '.join(sorted(d.access_policy.denied_roles))}]"
+                )
+            frontmatter_lines.append("---")
+            full_markdown = "\n".join(frontmatter_lines) + "\n\n" + d.raw_text
+
+            items.append(
+                {
+                    "doc_id": d.doc_id,
+                    "title": d.title,
+                    "language": d.language,
+                    "version": d.version,
+                    "effective_date": d.effective_date,
+                    "owner_department": d.owner_department,
+                    "clearance": d.access_policy.clearance.name,
+                    "allowed_departments": sorted(d.access_policy.allowed_departments),
+                    "allowed_roles": sorted(d.access_policy.allowed_roles),
+                    "denied_roles": sorted(d.access_policy.denied_roles),
+                    "content_hash": d.content_hash,
+                    "version_count": len(versions),
+                    "raw_text": d.raw_text,
+                    "full_markdown": full_markdown,
+                }
+            )
+        return {"count": len(items), "documents": items}
+
+    @application.post("/api/v1/documents/diff")
+    def simulate_policy_diff(request: PolicyDiffRequest) -> dict[str, Any]:
+        """Simulate clause-level diff, quantitative threshold shift, and KG blast radius."""
+        engine = get_engine()
+        user = _to_user_context(request.user)
+        try:
+            sim = engine.simulate_policy_change(
+                user,
+                request.doc_id,
+                request.proposed_markdown,
+                max_hops=request.max_hops,
+            )
+        except (DocumentParseError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        if sim is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Document '{request.doc_id}' is not accessible under the active RBAC scope.",
+            )
+        return asdict(sim)
+
+    @application.post("/api/v1/compliance/audit")
+    def compliance_conflict_audit(request: ComplianceAuditRequest) -> dict[str, Any]:
+        """Run RBAC-scoped FX parity drift (ALL/EUR), override, and control gap analysis."""
+        engine = get_engine()
+        user = _to_user_context(request.user)
+        report = engine.run_compliance_audit(
+            user,
+            fx_eur_to_all=request.fx_eur_to_all,
+            fx_tolerance_pct=request.fx_tolerance_pct,
+        )
+        return asdict(report)
+
+    @application.post("/api/v1/query/plan")
+    def query_multihop_plan(request: QueryRequest) -> dict[str, Any]:
+        """Decompose compound queries, compute KG entity bridge paths, and rerank via MMR."""
+        engine = get_engine()
+        user = _to_user_context(request.user)
+        plan = engine.plan_multihop_query(user, request.query, top_k=request.top_k)
+        return {
+            "original_query": plan.original_query,
+            "decomposed": plan.decomposed,
+            "mmr_lambda": plan.mmr_lambda,
+            "sub_queries": [asdict(sq) for sq in plan.sub_queries],
+            "bridge_paths": [
+                {
+                    "source_entity_id": p.source_entity_id,
+                    "target_entity_id": p.target_entity_id,
+                    "length": p.length,
+                    "hops": [asdict(h) for h in p.hops],
+                }
+                for p in plan.bridge_paths
+            ],
+            "reranked_hits": [
+                {
+                    "chunk_id": h.chunk.chunk_id,
+                    "doc_id": h.chunk.doc_id,
+                    "clause_id": h.chunk.clause_id,
+                    "section_path": h.chunk.section_path,
+                    "rrf_score": h.rrf_score,
+                    "channels": list(h.channels),
+                }
+                for h in plan.reranked_hits
+            ],
+        }
 
     return application
 

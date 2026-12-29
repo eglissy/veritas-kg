@@ -56,3 +56,26 @@ class ShortestPathRequest(BaseModel):
     source_entity_id: str = Field(..., min_length=3)
     target_entity_id: str = Field(..., min_length=3)
     max_hops: int = Field(default=5, ge=1, le=6)
+
+
+class DocumentListRequest(BaseModel):
+    """List RBAC-authorized documents with full text and version history."""
+
+    user: UserContextRequest
+
+
+class PolicyDiffRequest(BaseModel):
+    """Simulate a proposed policy edit against the active stored version."""
+
+    user: UserContextRequest
+    doc_id: str = Field(..., min_length=3, examples=["POL-FIN-001"])
+    proposed_markdown: str = Field(..., min_length=20)
+    max_hops: int = Field(default=2, ge=1, le=4)
+
+
+class ComplianceAuditRequest(BaseModel):
+    """Run RBAC-scoped FX parity drift, policy override, and control gap checks."""
+
+    user: UserContextRequest
+    fx_eur_to_all: float = Field(default=98.5, gt=10.0, lt=500.0)
+    fx_tolerance_pct: float = Field(default=1.0, ge=0.0, le=50.0)

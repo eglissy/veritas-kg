@@ -1,6 +1,6 @@
 # Veritas-KG Evaluation & Security Benchmark Report
 
-- **Generated (UTC):** `2026-12-29T12:49:20+00:00`
+- **Generated (UTC):** `2026-12-29T13:20:53+00:00`
 - **Quality Gates Verdict:** **PASS**
 - **Cases Passed:** `31/32` (`top_k=5`)
 - **Audit Hash-Chain Integrity:** `VALID`
@@ -18,7 +18,7 @@
 | **Citation Verification Pass Rate** | `100.0%` | `100.0%` |
 | **Average Groundedness Score** | `1.0000` | — |
 | **Abstention Accuracy** | `100.0%` | `>= 90.0%` |
-| **Latency (Mean / P95)** | `37.0 ms / 137.0 ms` | — |
+| **Latency (Mean / P95)** | `40.4 ms / 145.2 ms` | — |
 
 ## Breakdown by Category
 

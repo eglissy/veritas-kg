@@ -8,8 +8,10 @@ from pathlib import Path
 
 from veritas_kg.audit.logger import AuditEntry, ComplianceAuditLogger
 from veritas_kg.domain.models import UserContext
+from veritas_kg.graph.conflicts import ComplianceAuditReport, ComplianceConflictAuditor
 from veritas_kg.graph.engine import KnowledgeGraphService
 from veritas_kg.graph.extractor import KnowledgeExtractor
+from veritas_kg.ingestion.diff import PolicyChangeSimulation, PolicyDiffEngine
 from veritas_kg.ingestion.parser import DocumentIngestionPipeline
 from veritas_kg.rag.synthesizer import (
     AnswerSynthesizer,
@@ -25,6 +27,7 @@ from veritas_kg.retrieval.hybrid import (
     HybridRetriever,
     RetrievalResult,
 )
+from veritas_kg.retrieval.planner import MultiHopQueryPlanner, QueryPlanResult
 from veritas_kg.security.rbac import RBACPolicyEngine
 
 
@@ -76,6 +79,14 @@ class VeritasEngine:
             self.rbac,
             config=retrieval_config,
         )
+        self.planner = MultiHopQueryPlanner(self.retriever, self.graph)
+        self.diff_engine = PolicyDiffEngine(
+            self.store,
+            self.graph,
+            self.rbac,
+            pipeline=self.kg_service.pipeline,
+        )
+        self.conflict_auditor = ComplianceConflictAuditor(self.store, self.graph, self.rbac)
         self.synthesizer: AnswerSynthesizer = synthesizer or DeterministicGroundedSynthesizer()
         self.verifier = verifier or ClaimVerifier()
         self.audit = ComplianceAuditLogger(self.store)
@@ -193,3 +204,40 @@ class VeritasEngine:
 
     def verify_audit_integrity(self) -> tuple[bool, str]:
         return self.audit.verify_chain_integrity()
+
+    def simulate_policy_change(
+        self,
+        user: UserContext,
+        doc_id: str,
+        proposed_markdown: str,
+        *,
+        max_hops: int = 2,
+    ) -> PolicyChangeSimulation | None:
+        return self.diff_engine.simulate_change(
+            user,
+            doc_id,
+            proposed_markdown,
+            max_hops=max_hops,
+        )
+
+    def run_compliance_audit(
+        self,
+        user: UserContext,
+        *,
+        fx_eur_to_all: float = 98.5,
+        fx_tolerance_pct: float = 1.0,
+    ) -> ComplianceAuditReport:
+        return self.conflict_auditor.run_audit(
+            user,
+            fx_eur_to_all=fx_eur_to_all,
+            fx_tolerance_pct=fx_tolerance_pct,
+        )
+
+    def plan_multihop_query(
+        self,
+        user: UserContext,
+        query: str,
+        *,
+        top_k: int = 5,
+    ) -> QueryPlanResult:
+        return self.planner.plan_and_retrieve(user, query, top_k=top_k)

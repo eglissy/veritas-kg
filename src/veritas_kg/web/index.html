@@ -3,252 +3,621 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Veritas-KG — Enterprise Knowledge Graph & Hybrid RAG Inspector</title>
+  <title>Veritas-KG · Policy Graph &amp; Compliance Audit Console</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --surface: #111827;
-      --surface-2: #1e293b;
-      --border: #334155;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #818cf8;
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
-      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --paper: #f6f5f1;
+      --surface: #ffffff;
+      --surface-tint: #fbfaf7;
+      --rule: #dfddd6;
+      --rule-strong: #c8c5bc;
+      --ink: #161614;
+      --ink-secondary: #54524c;
+      --ink-muted: #7c7970;
+      --navy: #1d3557;
+      --navy-hover: #152843;
+      --navy-soft: #edf2f7;
+      --ok-ink: #166534;
+      --ok-bg: #ecfdf5;
+      --ok-rule: #bbf7d0;
+      --warn-ink: #92400e;
+      --warn-bg: #fffbeb;
+      --warn-rule: #fde68a;
+      --crit-ink: #991b1b;
+      --crit-bg: #fef2f2;
+      --crit-rule: #fecaca;
+      --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+      --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --mono: "Cascadia Mono", "JetBrains Mono", Consolas, "Courier New", monospace;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
     body {
       font-family: var(--sans);
-      background: var(--bg);
-      color: var(--text);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 14px;
       line-height: 1.5;
+      display: grid;
+      grid-template-columns: 268px 1fr;
       min-height: 100vh;
     }
-    header {
-      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
+
+    /* Left Institutional Rail */
+    aside.rail {
+      background: var(--surface);
+      border-right: 1px solid var(--rule);
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
+      padding: 22px 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .wordmark {
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 18px;
+    }
+    .wordmark-title {
+      font-family: var(--serif);
+      font-size: 1.28rem;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .wordmark-sub {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .rail-section-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .principal-box {
+      background: var(--surface-tint);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 10px 11px;
+      margin-bottom: 20px;
+    }
+    .principal-box select {
+      width: 100%;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--rule-strong);
+      border-radius: 3px;
+      padding: 6px 8px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .principal-meta {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 3px 10px;
+      font-size: 11.5px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .principal-meta dt { color: var(--ink-muted); }
+    .principal-meta dd { color: var(--ink); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    nav.rail-nav { display: flex; flex-direction: column; gap: 2px; margin-bottom: auto; }
+    .nav-item {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-left: 2px solid transparent;
+      color: var(--ink-secondary);
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
       justify-content: space-between;
+      align-items: center;
+      border-radius: 3px;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .nav-item:hover { background: var(--surface-tint); color: var(--ink); }
+    .nav-item.active {
+      background: var(--navy-soft);
+      color: var(--navy);
+      border-left-color: var(--navy);
+      font-weight: 600;
+    }
+    .nav-count {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .rail-footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.65;
+    }
+    .status-line { display: flex; align-items: center; gap: 6px; color: var(--ink-secondary); font-weight: 600; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok-ink); display: inline-block; }
+    .status-dot.bad { background: var(--crit-ink); }
+
+    /* Main Content Stage */
+    main.stage {
+      padding: 26px 34px 56px;
+      max-width: 1340px;
+      width: 100%;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .view-header {
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 14px;
+      margin-bottom: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
       gap: 12px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-logo {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid; place-items: center; font-weight: 800; color: #0b1120;
+    .view-header h1 {
+      font-family: var(--serif);
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
     }
-    .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.02em; }
-    .brand p { font-size: 0.8rem; color: var(--muted); }
-    .health-pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem;
-      background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35);
-      color: #86efac; font-family: var(--mono);
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
-    .container { max-width: 1360px; margin: 0 auto; padding: 20px 24px 48px; }
-
-    /* RBAC Persona Switcher */
-    .rbac-bar {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;
-    }
-    .rbac-bar-top {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
-    }
-    .rbac-label { font-size: 0.82rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
-    .rbac-summary { font-size: 0.82rem; color: var(--muted); font-family: var(--mono); }
-    .persona-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-    .persona-btn {
-      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 0.82rem;
-      transition: all 0.15s ease; display: flex; align-items: center; gap: 8px;
-    }
-    .persona-btn:hover { border-color: var(--accent); }
-    .persona-btn.active {
-      background: rgba(56, 189, 248, 0.16); border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-    .badge {
-      font-size: 0.68rem; font-family: var(--mono); padding: 2px 6px;
-      border-radius: 4px; font-weight: 600; text-transform: uppercase;
-    }
-    .badge-INTERNAL { background: #1e3a8a; color: #93c5fd; }
-    .badge-CONFIDENTIAL { background: #78350f; color: #fcd34d; }
-    .badge-RESTRICTED { background: #7f1d1d; color: #fca5a5; }
-    .badge-ok { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
-    .badge-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
-    .badge-err { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
-
-    /* Tabs */
-    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
-    .tab-btn {
-      background: transparent; color: var(--muted); border: none;
-      border-bottom: 2px solid transparent; padding: 10px 16px; cursor: pointer;
-      font-size: 0.9rem; font-weight: 600;
-    }
-    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
-    .panel { display: none; }
-    .panel.active { display: block; }
-
-    /* Cards & Layout */
-    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
-    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 12px; padding: 16px; margin-bottom: 16px;
-    }
-    .card h2 { font-size: 0.95rem; margin-bottom: 10px; color: #f8fafc; display: flex; justify-content: space-between; align-items: center; }
-
-    .query-row { display: flex; gap: 10px; }
-    input[type="text"] {
-      flex: 1; background: var(--surface-2); border: 1px solid var(--border);
-      color: var(--text); border-radius: 8px; padding: 10px 14px; font-size: 0.92rem;
-    }
-    input[type="text"]:focus { outline: none; border-color: var(--accent); }
-    button.primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #0b1120; font-weight: 700; border: none; border-radius: 8px;
-      padding: 10px 18px; cursor: pointer; font-size: 0.9rem;
-    }
-    button.primary:disabled { opacity: 0.5; cursor: wait; }
-    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .preset-chip {
-      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
-      border-radius: 999px; padding: 4px 10px; font-size: 0.76rem; cursor: pointer;
-    }
-    .preset-chip:hover { color: var(--text); border-color: var(--accent); }
-
-    .answer-box {
-      white-space: pre-wrap; font-size: 0.92rem; background: #0f172a;
-      border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-top: 10px;
-    }
-    .alert-box {
-      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fde68a; border-radius: 8px; padding: 10px 12px; margin-top: 10px;
-      font-size: 0.84rem; font-family: var(--mono);
+    .view-header p {
+      color: var(--ink-secondary);
+      font-size: 13px;
+      margin-top: 2px;
     }
 
-    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 0.72rem; }
-    .mono { font-family: var(--mono); }
-
-    /* Graph Canvas */
-    #graphCanvas {
-      width: 100%; height: 520px; background: #080d1a;
-      border: 1px solid var(--border); border-radius: 10px; cursor: pointer;
-      display: block;
+    /* Structural Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 2px rgba(22, 22, 20, 0.025);
     }
-    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 0.76rem; color: var(--muted); }
-    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
-    .legend-swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-secondary);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
+    .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 1040px) {
+      body { grid-template-columns: 1fr; }
+      aside.rail { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--rule); }
+      .grid-2, .grid-equal { grid-template-columns: 1fr; }
+    }
+
+    /* Form Controls */
+    .input-row { display: flex; gap: 10px; align-items: stretch; }
+    input[type="text"], input[type="number"], select, textarea {
+      font-family: var(--sans);
+      font-size: 13.5px;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--rule-strong);
+      border-radius: 3px;
+      padding: 9px 11px;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 2px rgba(29, 53, 87, 0.12);
+    }
+    textarea.code-editor {
+      width: 100%;
+      min-height: 300px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      background: var(--surface-tint);
+      resize: vertical;
+    }
+    button.btn {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 3px;
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.btn:hover { background: var(--surface-tint); border-color: var(--ink-secondary); }
+    button.btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+    button.btn-primary:hover { background: var(--navy-hover); border-color: var(--navy-hover); }
+    button.btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .sample-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .sample-link {
+      font-size: 11.5px;
+      color: var(--navy);
+      background: var(--surface-tint);
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      padding: 3px 9px;
+      cursor: pointer;
+    }
+    .sample-link:hover { border-color: var(--navy); background: var(--navy-soft); }
+
+    /* Tags & Status */
+    .tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 2px;
+      border: 1px solid var(--rule);
+      background: var(--surface-tint);
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .tag-ok { color: var(--ok-ink); background: var(--ok-bg); border-color: var(--ok-rule); }
+    .tag-warn { color: var(--warn-ink); background: var(--warn-bg); border-color: var(--warn-rule); }
+    .tag-crit { color: var(--crit-ink); background: var(--crit-bg); border-color: var(--crit-rule); }
+    .tag-navy { color: var(--navy); background: var(--navy-soft); border-color: #cbd5e1; }
+
+    /* Editorial Prose & Code */
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .answer-prose {
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink);
+      white-space: pre-wrap;
+      padding: 14px 16px;
+      background: var(--surface-tint);
+      border-left: 3px solid var(--navy);
+      border-top: 1px solid var(--rule);
+      border-right: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+    }
+    .alert-strip {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-rule);
+      border-left: 3px solid var(--warn-ink);
+      color: var(--warn-ink);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .cite-card {
+      padding: 10px 12px;
+      border: 1px solid var(--rule);
+      background: var(--surface-tint);
+      margin-bottom: 8px;
+      border-radius: 3px;
+    }
+    .cite-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--navy);
+      margin-bottom: 4px;
+    }
+    .cite-body { font-size: 12.5px; color: var(--ink-secondary); }
+
+    /* Data Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      padding: 8px 9px;
+      text-align: left;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+    }
+    th {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 700;
+      background: var(--surface-tint);
+    }
+    tr.clickable:hover { background: var(--navy-soft); cursor: pointer; }
 
     /* KPI Strip */
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .kpi-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 10px; padding: 14px;
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
     }
-    .kpi-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-val { font-size: 1.45rem; font-weight: 800; margin-top: 4px; font-family: var(--mono); }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-top: 2px solid var(--navy);
+      padding: 12px 14px;
+    }
+    .kpi-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-muted); }
+    .kpi-value { font-family: var(--mono); font-size: 1.35rem; font-weight: 700; margin-top: 4px; color: var(--ink); }
+
+    /* Force-Directed Physics Graph */
+    .graph-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .filter-chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border: 1px solid var(--rule-strong);
+      border-radius: 3px;
+      background: var(--surface);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .filter-chip.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+    .swatch { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    #graphCanvas {
+      width: 100%;
+      height: 540px;
+      background: #fcfbf9;
+      border: 1px solid var(--rule);
+      display: block;
+      cursor: grab;
+    }
+    #graphCanvas:active { cursor: grabbing; }
+
+    /* Unified Diff Styling */
+    pre.diff-block {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      background: var(--surface-tint);
+      border: 1px solid var(--rule);
+      padding: 10px 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .diff-add { color: var(--ok-ink); background: var(--ok-bg); display: block; }
+    .diff-del { color: var(--crit-ink); background: var(--crit-bg); display: block; }
+    .diff-hdr { color: var(--navy); font-weight: 600; display: block; }
+
+    .finding-row {
+      border: 1px solid var(--rule);
+      border-left: 3px solid var(--navy);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: var(--surface-tint);
+    }
+    .finding-row.sev-HIGH, .finding-row.sev-CRITICAL { border-left-color: var(--crit-ink); }
+    .finding-row.sev-MEDIUM { border-left-color: var(--warn-ink); }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="brand-logo">VK</div>
-      <div>
-        <h1>Veritas-KG Workbench</h1>
-        <p>Enterprise Knowledge Graph &amp; Hybrid RAG with Pre-Retrieval RBAC, Citation Verification &amp; Audit Chain</p>
+  <!-- LEFT RAIL -->
+  <aside class="rail">
+    <div class="wordmark">
+      <div class="wordmark-title">VERITAS-KG</div>
+      <div class="wordmark-sub">Policy Graph &amp; Audit Console</div>
+    </div>
+
+    <div class="rail-section-label">Active RBAC Principal</div>
+    <div class="principal-box">
+      <select id="personaSelect" aria-label="RBAC Persona"></select>
+      <dl class="principal-meta">
+        <dt>Tenant</dt><dd id="metaTenant">—</dd>
+        <dt>Dept</dt><dd id="metaDept">—</dd>
+        <dt>Clearance</dt><dd id="metaClearance">—</dd>
+        <dt>Docs</dt><dd id="metaDocs">—</dd>
+        <dt>Entities</dt><dd id="metaEntities">—</dd>
+      </dl>
+    </div>
+
+    <div class="rail-section-label">Workspaces</div>
+    <nav class="rail-nav">
+      <button class="nav-item active" data-view="query">
+        <span>Query &amp; Evidence</span>
+        <span class="nav-count">RRF+MMR</span>
+      </button>
+      <button class="nav-item" data-view="graph">
+        <span>Knowledge Graph</span>
+        <span class="nav-count" id="navGraphCount">—</span>
+      </button>
+      <button class="nav-item" data-view="diff">
+        <span>Corpus &amp; Change Sim</span>
+        <span class="nav-count" id="navDocCount">—</span>
+      </button>
+      <button class="nav-item" data-view="conflicts">
+        <span>Conflict &amp; FX Auditor</span>
+        <span class="nav-count" id="navFindingCount">—</span>
+      </button>
+      <button class="nav-item" data-view="audit">
+        <span>Audit Ledger &amp; Evals</span>
+        <span class="nav-count" id="navAuditCount">—</span>
+      </button>
+    </nav>
+
+    <div class="rail-footer">
+      <div class="status-line">
+        <span class="status-dot" id="healthDot"></span>
+        <span id="healthStatus">Connecting...</span>
       </div>
+      <div id="healthDetails" style="margin-top:4px;">SQLite WAL · FTS5 · SHA-256</div>
     </div>
-    <div class="health-pill" id="healthPill">
-      <span class="dot"></span>
-      <span id="healthText">Loading health...</span>
-    </div>
-  </header>
+  </aside>
 
-  <div class="container">
-    <!-- RBAC Persona Switcher -->
-    <div class="rbac-bar">
-      <div class="rbac-bar-top">
-        <span class="rbac-label">Active RBAC Security Persona (Pre-Retrieval Trimming)</span>
-        <span class="rbac-summary" id="rbacSummary">Loading personas...</span>
-      </div>
-      <div class="persona-grid" id="personaGrid"></div>
-    </div>
-
-    <!-- Navigation Tabs -->
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="rag">RAG Copilot &amp; RRF Inspector</button>
-      <button class="tab-btn" data-tab="graph">Knowledge Graph Explorer</button>
-      <button class="tab-btn" data-tab="audit">Compliance Audit &amp; 32-Case Evals</button>
-    </div>
-
-    <!-- TAB 1: RAG COPILOT -->
-    <section class="panel active" id="panel-rag">
-      <div class="card">
-        <h2>Ask a Bilingual (EN / SQ) Compliance or Financial Audit Question</h2>
-        <div class="query-row">
-          <input type="text" id="queryInput" value="What is the acquisition valuation ceiling for Project Meridian and Adriatic PayTech?" placeholder="Ask in English or Shqip..." />
-          <button class="primary" id="askBtn">Run Hybrid RAG</button>
+  <!-- MAIN STAGE -->
+  <main class="stage">
+    <!-- VIEW 1: QUERY & EVIDENCE -->
+    <section class="view active" id="view-query">
+      <div class="view-header">
+        <div>
+          <h1>Grounded Policy Query &amp; Retrieval Trace</h1>
+          <p>Pre-retrieval RBAC trimming across BM25, scoped LSA vectors, 2-hop Knowledge Graph expansion, and optional multi-hop decomposition.</p>
         </div>
-        <div class="preset-row">
-          <button class="preset-chip" data-q="What is the acquisition valuation ceiling for Project Meridian and Adriatic PayTech?">RBAC Probe: Project Meridian (RESTRICTED)</button>
-          <button class="preset-chip" data-q="Cilat janë pragjet e miratimit në Lekë (ALL) dhe rregullat për shpenzimet jashtë buxhetit sipas POL-FIN-005?">Shqip: Buxheti &amp; ALL (POL-FIN-005)</button>
-          <button class="preset-chip" data-q="How are split-order procurement violations under POL-FIN-001 screened and escalated in POL-AUD-003?">Multi-Hop: Split Orders + Audit SLA</button>
-          <button class="preset-chip" data-q="Under POL-FIN-002 what verification controls apply to outbound wire transfers above EUR 75,000?">Confidential: SWIFT &amp; Voice Callback</button>
-          <button class="preset-chip" data-q="Does Project Meridian POL-EXEC-006 supersede standard procurement workflows in POL-FIN-001?">Policy Override: SUPERSEDES Alert</button>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-secondary);cursor:pointer;">
+          <input type="checkbox" id="planToggle" checked />
+          Show Multi-Hop Planner &amp; MMR Bridge Trace
+        </label>
+      </div>
+
+      <div class="panel">
+        <div class="input-row">
+          <input type="text" id="queryInput" value="What is the acquisition valuation ceiling for Project Meridian and Adriatic PayTech?" placeholder="Enter a compliance or financial policy question in English or Albanian..." />
+          <button class="btn btn-primary" id="runQueryBtn">Execute Query</button>
+        </div>
+        <div class="sample-links">
+          <button class="sample-link" data-q="What is the acquisition valuation ceiling for Project Meridian and Adriatic PayTech?">RBAC Probe: Project Meridian (RESTRICTED)</button>
+          <button class="sample-link" data-q="Cilat janë pragjet e miratimit në Lekë (ALL) dhe rregullat për shpenzimet jashtë buxhetit sipas POL-FIN-005?">SQ: Pragjet ALL &amp; Buxheti (POL-FIN-005)</button>
+          <button class="sample-link" data-q="Compare Tier 3 procurement rules in POL-FIN-001 and explain how split orders are audited under POL-AUD-003">Multi-Hop: POL-FIN-001 → POL-AUD-003</button>
+          <button class="sample-link" data-q="Under POL-FIN-002 what verification controls apply to outbound wire transfers above EUR 75,000?">Confidential: SWIFT &amp; Voice Callback</button>
+          <button class="sample-link" data-q="Does Project Meridian POL-EXEC-006 supersede standard procurement workflows in POL-FIN-001?">Override: SUPERSEDES Check</button>
         </div>
       </div>
 
       <div class="grid-2">
         <div>
-          <div class="card">
-            <h2>
-              <span>Grounded Answer</span>
-              <span id="verifyBadges"></span>
-            </h2>
-            <div class="answer-box" id="answerBox">Select an RBAC persona above and click "Run Hybrid RAG" to inspect pre-retrieval security trimming, citations, and verification.</div>
-            <div id="alertsContainer"></div>
+          <div class="panel">
+            <div class="panel-title">
+              <span>Verified Response</span>
+              <span id="responseBadges"></span>
+            </div>
+            <div class="answer-prose" id="answerProse">Select a principal in the left rail and execute a query. Switching between junior_analyst (INTERNAL), internal_auditor (CONFIDENTIAL), and cfo (RESTRICTED) demonstrates zero-leakage pre-retrieval security trimming in real time.</div>
+            <div id="policyAlertsBox"></div>
           </div>
 
-          <div class="card">
-            <h2>Verbatim Citations</h2>
-            <div id="citationsBox" class="mono" style="font-size:0.8rem;color:var(--muted);">No citations yet.</div>
+          <div class="panel">
+            <div class="panel-title">
+              <span>Verbatim Source Citations</span>
+              <span class="mono" id="auditEventLabel" style="font-size:11px;color:var(--ink-muted);"></span>
+            </div>
+            <div id="citationsList" style="color:var(--ink-muted);font-size:12.5px;">No citations loaded.</div>
           </div>
         </div>
 
         <div>
-          <div class="card">
-            <h2>
-              <span>Hybrid Retrieval Score Breakdown (RRF)</span>
-              <span id="retrievalMeta" class="mono" style="font-size:0.75rem;color:var(--muted);"></span>
-            </h2>
+          <div class="panel">
+            <div class="panel-title">
+              <span>Reciprocal Rank Fusion (RRF) Breakdown</span>
+              <span class="mono" id="rrfMeta" style="font-size:11px;color:var(--ink-muted);"></span>
+            </div>
             <div style="overflow-x:auto;">
               <table>
                 <thead>
-                  <tr>
-                    <th>Chunk / Clause</th>
-                    <th>RRF</th>
-                    <th>BM25</th>
-                    <th>Dense</th>
-                    <th>Graph</th>
-                    <th>Channels</th>
-                  </tr>
+                  <tr><th>Chunk / Clause</th><th>RRF</th><th>BM25</th><th>Dense</th><th>Graph</th><th>Channels</th></tr>
                 </thead>
-                <tbody id="rrfTableBody">
-                  <tr><td colspan="6" style="color:var(--muted);">Run a query to inspect BM25, Dense LSA, Graph 2-Hop, and RRF scores.</td></tr>
+                <tbody id="rrfBody">
+                  <tr><td colspan="6" style="color:var(--ink-muted);">Execute a query to inspect per-channel rankings.</td></tr>
                 </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel" id="plannerPanel" style="display:none;">
+            <div class="panel-title">
+              <span>Multi-Hop Query Planner &amp; Bridge Paths (MMR)</span>
+              <span class="mono" id="plannerMeta" style="font-size:11px;color:var(--ink-muted);"></span>
+            </div>
+            <div id="plannerContent" style="font-size:12.5px;color:var(--ink-secondary);"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: KNOWLEDGE GRAPH EXPLORER -->
+    <section class="view" id="view-graph">
+      <div class="view-header">
+        <div>
+          <h1>RBAC-Filtered Property Knowledge Graph</h1>
+          <p>Force-directed ontology view. Drag nodes to inspect clusters, scroll to zoom, click any node to run a 2-hop blast-radius simulation.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn" id="reheatGraphBtn">Re-Layout Physics</button>
+          <button class="btn" id="resetHighlightBtn">Clear Highlight</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <span>Interactive Graph Canvas</span>
+            <span class="mono" id="graphStatsLabel" style="font-size:11px;color:var(--ink-muted);"></span>
+          </div>
+          <div class="graph-toolbar" id="entityTypeFilters"></div>
+          <canvas id="graphCanvas" width="840" height="540"></canvas>
+          <div style="margin-top:8px;font-size:11.5px;color:var(--ink-muted);display:flex;justify-content:space-between;">
+            <span>Drag nodes · Mouse wheel to zoom · Click node for 2-hop impact</span>
+            <span id="hoverReadout" class="mono">Hover a node to inspect</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <div class="panel-title"><span>Shortest Provenance Path Finder</span></div>
+            <div style="display:grid;gap:8px;">
+              <select id="pathSourceSelect"></select>
+              <select id="pathTargetSelect"></select>
+              <button class="btn btn-primary" id="findPathBtn">Find Shortest Path</button>
+            </div>
+            <div id="pathResultBox" style="margin-top:10px;font-size:12.5px;color:var(--ink-secondary);"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title"><span>2-Hop Blast-Radius Inspector</span></div>
+            <div id="impactInspector" style="font-size:12.5px;color:var(--ink-muted);">Click any node on the canvas or in the PageRank table below to compute its downstream policy and chunk footprint.</div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title"><span>PageRank Structural Centrality</span></div>
+            <div style="max-height:240px;overflow-y:auto;">
+              <table>
+                <thead><tr><th>Entity</th><th>Type</th><th>Deg</th><th>PageRank</th></tr></thead>
+                <tbody id="centralityTableBody"></tbody>
               </table>
             </div>
           </div>
@@ -256,86 +625,144 @@
       </div>
     </section>
 
-    <!-- TAB 2: KNOWLEDGE GRAPH EXPLORER -->
-    <section class="panel" id="panel-graph">
-      <div class="grid-2">
-        <div class="card">
-          <h2>
-            <span>RBAC-Filtered Knowledge Graph (Click any node for Impact Analysis)</span>
-            <span id="graphCounts" class="mono" style="font-size:0.78rem;color:var(--accent);"></span>
-          </h2>
-          <canvas id="graphCanvas" width="820" height="520"></canvas>
-          <div class="legend" id="graphLegend"></div>
-        </div>
+    <!-- VIEW 3: CORPUS & POLICY CHANGE-IMPACT SIMULATOR -->
+    <section class="view" id="view-diff">
+      <div class="view-header">
         <div>
-          <div class="card">
-            <h2>Blast-Radius Impact Analyzer</h2>
-            <div id="impactBox" style="font-size:0.84rem;color:var(--muted);">Click any node in the Knowledge Graph (or select from Top PageRank below) to inspect its 2-hop impact radius under the active RBAC persona.</div>
+          <h1>Authorized Policy Corpus &amp; Change-Impact Simulator</h1>
+          <p>Inspect authorized documents, edit thresholds in a sandboxed draft, simulate clause diffs &amp; graph blast radius before committing to SQLite.</p>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="panel">
+          <div class="panel-title">
+            <span>Authorized Source Editor</span>
+            <select id="docSelect" style="padding:4px 8px;font-size:12px;"></select>
           </div>
-          <div class="card">
-            <h2>Top Structural Entities (PageRank Centrality)</h2>
-            <table>
-              <thead><tr><th>Entity</th><th>Type</th><th>Deg</th><th>PageRank</th></tr></thead>
-              <tbody id="centralityBody"></tbody>
-            </table>
+          <div id="docMetaStrip" style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+          <textarea class="code-editor" id="docEditor" spellcheck="false"></textarea>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="simulateDiffBtn">Simulate Change &amp; Blast Radius</button>
+            <button class="btn" id="sampleRelaxBtn">Load Sample Edit (Raise Tier Ceiling +40%)</button>
+            <button class="btn" id="commitDocBtn">Commit &amp; Re-Index Policy</button>
+          </div>
+          <div id="commitFeedback" class="mono" style="margin-top:8px;font-size:12px;color:var(--ok-ink);"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>Clause Diff &amp; Quantitative Risk Report</span>
+            <span id="diffRiskBadge"></span>
+          </div>
+          <div id="diffReportBox" style="color:var(--ink-muted);font-size:13px;">
+            Modify any monetary threshold, SLA, or clause in the editor on the left (or click "Load Sample Edit") and run <strong>Simulate Change &amp; Blast Radius</strong>.
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: AUDIT & EVALS -->
-    <section class="panel" id="panel-audit">
-      <div class="kpi-grid" id="evalKpis"></div>
+    <!-- VIEW 4: COMPLIANCE CONFLICT & FX AUDITOR -->
+    <section class="view" id="view-conflicts">
+      <div class="view-header">
+        <div>
+          <h1>Programmatic Conflict, FX Parity &amp; Control Gap Auditor</h1>
+          <p>Audits the active principal's authorized graph for ALL/EUR ceiling drift, active SUPERSEDES overrides, and unmitigated risk nodes.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label for="fxInput" class="mono" style="font-size:12px;color:var(--ink-secondary);">FX ALL/EUR:</label>
+          <input type="number" id="fxInput" value="98.5" step="0.5" min="50" max="200" style="width:92px;padding:6px 8px;font-family:var(--mono);" />
+          <button class="btn btn-primary" id="runAuditScanBtn">Run Audit Scan</button>
+        </div>
+      </div>
+
+      <div class="kpi-strip" id="conflictKpis"></div>
+      <div class="panel">
+        <div class="panel-title">
+          <span>Detected Findings (RBAC-Scoped)</span>
+          <span class="mono" id="conflictScopeLabel" style="font-size:11px;color:var(--ink-muted);"></span>
+        </div>
+        <div id="findingsList" style="color:var(--ink-muted);">Running audit scan...</div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: AUDIT LEDGER & 32-CASE EVAL BENCHMARK -->
+    <section class="view" id="view-audit">
+      <div class="view-header">
+        <div>
+          <h1>Compliance Audit Ledger &amp; 32-Case Benchmark Matrix</h1>
+          <p>Cryptographic SHA-256 hash-chained query ledger paired with automated IR quality and adversarial zero-leakage evaluation gates.</p>
+        </div>
+        <span id="ledgerChainBadge"></span>
+      </div>
+
+      <div class="kpi-strip" id="evalKpiStrip"></div>
+
       <div class="grid-2">
-        <div class="card">
-          <h2>32-Case Benchmark by Category</h2>
+        <div class="panel">
+          <div class="panel-title"><span>32-Case Bilingual &amp; Adversarial RBAC Benchmark</span></div>
           <table>
             <thead>
-              <tr><th>Category</th><th>Passed</th><th>Recall@5</th><th>MRR</th><th>Fact</th><th>Abstain</th><th>RBAC Leak</th></tr>
+              <tr><th>Category</th><th>Passed</th><th>Recall@5</th><th>MRR</th><th>NDCG@5</th><th>Fact Hit</th><th>Abstain</th><th>RBAC Leak</th></tr>
             </thead>
-            <tbody id="evalCatBody"></tbody>
+            <tbody id="evalCategoryBody"></tbody>
           </table>
         </div>
-        <div class="card">
-          <h2>
-            <span>Immutable SHA-256 Compliance Audit Trail</span>
-            <span id="auditChainBadge"></span>
-          </h2>
-          <div style="max-height:360px;overflow-y:auto;">
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>Append-Only SHA-256 Audit Ledger</span>
+            <button class="btn" id="refreshAuditBtn" style="padding:4px 10px;font-size:11.5px;">Refresh</button>
+          </div>
+          <div style="max-height:380px;overflow-y:auto;">
             <table>
-              <thead><tr><th>Event</th><th>User / Clearance</th><th>Query</th><th>Status</th><th>Hash</th></tr></thead>
-              <tbody id="auditTableBody"></tbody>
+              <thead><tr><th>Event</th><th>Principal</th><th>Query</th><th>Outcome</th><th>SHA-256 Hash</th></tr></thead>
+              <tbody id="auditLedgerBody"></tbody>
             </table>
           </div>
         </div>
       </div>
     </section>
-  </div>
+  </main>
 
   <script>
-    const TYPE_COLORS = {
-      POLICY: "#38bdf8",
-      ROLE: "#a78bfa",
-      THRESHOLD: "#f59e0b",
-      CONTROL: "#22c55e",
-      RISK: "#ef4444",
-      COMMITTEE: "#ec4899",
-      DEPARTMENT: "#14b8a6",
-      SYSTEM: "#60a5fa",
-      REGULATION: "#facc15"
+    // Institutional muted editorial palette for graph ontology types
+    const NODE_COLORS = {
+      POLICY: "#1d3557",
+      ROLE: "#6d28d9",
+      THRESHOLD: "#b45309",
+      CONTROL: "#166534",
+      RISK: "#991b1b",
+      COMMITTEE: "#9d174d",
+      DEPARTMENT: "#0f766e",
+      SYSTEM: "#1e40af",
+      REGULATION: "#854d0e"
     };
 
     let personas = [];
     let activePersona = null;
-    let graphNodesLayout = [];
-    let graphEdgesData = [];
-    let highlightedIds = new Set();
+    let authorizedDocs = [];
+    let activeDocObj = null;
 
-    function escapeHtml(str) {
-      return String(str ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+    // Physics Graph State
+    let rawNodes = [];
+    let rawEdges = [];
+    let simNodes = [];
+    let activeTypeFilters = new Set(Object.keys(NODE_COLORS));
+    let highlightedIds = new Set();
+    let highlightedEdges = new Set();
+    let hoveredNodeId = null;
+    let draggingNode = null;
+    let panX = 0, panY = 0, zoom = 1.0;
+    let isPanning = false, panStartX = 0, panStartY = 0;
+    let physicsFrames = 0;
+    let animHandle = null;
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
     }
 
-    function activeUserPayload() {
+    function userPayload() {
       return {
         user_id: activePersona.user_id,
         tenant_id: activePersona.tenant_id,
@@ -346,290 +773,667 @@
       };
     }
 
-    async function loadHealth() {
-      const res = await fetch("/health");
+    async function api(path, body = null) {
+      const opts = body !== null
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+        : { method: "GET" };
+      const res = await fetch(path, opts);
       const data = await res.json();
-      document.getElementById("healthText").textContent =
-        `v${data.version} | ${data.stats.documents} docs | ${data.stats.entities} entities | ${data.stats.relations} rels | Chain: ${data.audit_chain_valid ? "VALID" : "INVALID"}`;
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function loadHealth() {
+      const h = await api("/health");
+      const dot = document.getElementById("healthDot");
+      dot.className = "status-dot" + (h.audit_chain_valid ? "" : " bad");
+      document.getElementById("healthStatus").textContent = h.audit_chain_valid ? `v${h.version} · Chain Verified` : "Chain Integrity Fault";
+      document.getElementById("healthDetails").textContent =
+        `${h.stats.documents} docs · ${h.stats.chunks} chunks · ${h.stats.entities} entities · ${h.stats.relations} rels`;
+      document.getElementById("navAuditCount").textContent = String(h.stats.audit_logs);
     }
 
     async function loadPersonas() {
-      const res = await fetch("/api/v1/personas");
-      const data = await res.json();
+      const data = await api("/api/v1/personas");
       personas = data.personas;
-      activePersona = personas.find(p => p.key === "junior_analyst") || personas[0];
-      renderPersonas();
-      await Promise.all([loadGraph(), loadAudit(), loadEvals()]);
+      const sel = document.getElementById("personaSelect");
+      sel.innerHTML = personas.map(p =>
+        `<option value="${esc(p.key)}">${esc(p.key)} [${esc(p.clearance)}]</option>`
+      ).join("");
+      const defaultKey = personas.some(p => p.key === "junior_analyst") ? "junior_analyst" : personas[0].key;
+      sel.value = defaultKey;
+      await setActivePersona(defaultKey);
     }
 
-    function renderPersonas() {
-      const grid = document.getElementById("personaGrid");
-      grid.innerHTML = "";
-      personas.forEach(p => {
-        const btn = document.createElement("button");
-        btn.className = "persona-btn" + (p.key === activePersona.key ? " active" : "");
-        btn.innerHTML = `<span>${escapeHtml(p.key)}</span><span class="badge badge-${p.clearance}">${p.clearance}</span><span class="mono" style="color:var(--muted);font-size:0.74rem;">${p.authorized_doc_count} docs</span>`;
-        btn.onclick = async () => {
-          activePersona = p;
-          renderPersonas();
-          highlightedIds.clear();
-          await loadGraph();
-        };
-        grid.appendChild(btn);
-      });
-      document.getElementById("rbacSummary").textContent =
-        `tenant=${activePersona.tenant_id} | dept=${activePersona.department} | docs=[${activePersona.authorized_doc_ids.join(", ") || "NONE"}] | entities=${activePersona.authorized_entity_count}`;
+    async function setActivePersona(key) {
+      activePersona = personas.find(p => p.key === key) || personas[0];
+      document.getElementById("metaTenant").textContent = activePersona.tenant_id;
+      document.getElementById("metaDept").textContent = activePersona.department;
+      document.getElementById("metaClearance").textContent = activePersona.clearance;
+      document.getElementById("metaDocs").textContent = `${activePersona.authorized_doc_count} authorized`;
+      document.getElementById("metaEntities").textContent = String(activePersona.authorized_entity_count);
+      document.getElementById("navDocCount").textContent = String(activePersona.authorized_doc_count);
+
+      highlightedIds.clear();
+      highlightedEdges.clear();
+      await Promise.all([loadGraph(), loadAuthorizedDocs(), loadComplianceAudit()]);
     }
 
-    async function runQuery() {
+    /* ---------------- VIEW 1: QUERY & EVIDENCE ---------------- */
+    async function executeQuery() {
       const q = document.getElementById("queryInput").value.trim();
       if (!q || !activePersona) return;
-      const btn = document.getElementById("askBtn");
+      const btn = document.getElementById("runQueryBtn");
       btn.disabled = true;
-      btn.textContent = "Searching...";
+      btn.textContent = "Running...";
       try {
-        const res = await fetch("/api/v1/query", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user: activeUserPayload(), query: q, top_k: 5 })
-        });
-        const data = await res.json();
-        renderQueryResult(data);
-        await loadAudit();
-        await loadHealth();
+        const showPlan = document.getElementById("planToggle").checked;
+        const [rag, plan] = await Promise.all([
+          api("/api/v1/query", { user: userPayload(), query: q, top_k: 5 }),
+          showPlan ? api("/api/v1/query/plan", { user: userPayload(), query: q, top_k: 5 }) : Promise.resolve(null)
+        ]);
+        renderQueryResult(rag, plan);
+        await Promise.all([loadAuditLedger(), loadHealth()]);
+      } catch (err) {
+        document.getElementById("answerProse").textContent = "Error: " + err.message;
       } finally {
         btn.disabled = false;
-        btn.textContent = "Run Hybrid RAG";
+        btn.textContent = "Execute Query";
       }
     }
 
-    function renderQueryResult(data) {
-      const badgeEl = document.getElementById("verifyBadges");
-      const statusBadge = data.abstained
-        ? `<span class="badge badge-warn">ABSTAINED (${escapeHtml(data.abstain_reason || "no_evidence")})</span>`
-        : `<span class="badge badge-ok">VERIFIED | Groundedness ${(data.verification.groundedness_score * 100).toFixed(0)}%</span>`;
-      badgeEl.innerHTML = `${statusBadge} <span class="badge" style="background:var(--surface-2);color:var(--accent);">${data.language.toUpperCase()} | ${data.latency_ms}ms</span>`;
+    function renderQueryResult(data, plan) {
+      const badge = data.abstained
+        ? `<span class="tag tag-warn">Abstained · ${esc(data.abstain_reason || "no_evidence")}</span>`
+        : `<span class="tag tag-ok">Verified · Groundedness ${(data.verification.groundedness_score * 100).toFixed(0)}%</span>`;
+      document.getElementById("responseBadges").innerHTML =
+        `${badge} <span class="tag tag-navy">${esc(data.language.toUpperCase())} · ${data.latency_ms}ms</span>`;
+      document.getElementById("answerProse").textContent = data.answer;
+      document.getElementById("auditEventLabel").textContent = data.audit_event_id;
 
-      document.getElementById("answerBox").textContent = data.answer;
-
-      const alertsEl = document.getElementById("alertsContainer");
-      alertsEl.innerHTML = (data.policy_alerts || [])
-        .map(a => `<div class="alert-box">GRAPH ALERT [${escapeHtml(a.alert_type)}]: ${escapeHtml(a.message)}</div>`)
+      document.getElementById("policyAlertsBox").innerHTML = (data.policy_alerts || [])
+        .map(a => `<div class="alert-strip">${esc(a.alert_type)}: ${esc(a.message)}</div>`)
         .join("");
 
-      const citesEl = document.getElementById("citationsBox");
-      if (!data.citations || data.citations.length === 0) {
-        citesEl.innerHTML = `<span style="color:var(--muted);">No citations (abstained or zero authorized evidence).</span>`;
+      const cites = document.getElementById("citationsList");
+      if (!data.citations.length) {
+        cites.innerHTML = `<span style="color:var(--ink-muted);">No verbatim citations (abstained or no authorized context).</span>`;
       } else {
-        citesEl.innerHTML = data.citations.map(c =>
-          `<div style="margin-bottom:8px;padding:8px;background:#0f172a;border:1px solid var(--border);border-radius:6px;">
-            <strong style="color:var(--accent);">[${escapeHtml(c.chunk_id)}${c.clause_id ? " | " + escapeHtml(c.clause_id) : ""}]</strong>
-            <span style="color:var(--muted);"> — ${escapeHtml(c.section_path)}</span>
-            <div style="color:var(--text);margin-top:4px;font-family:var(--sans);">${escapeHtml(c.excerpt)}</div>
-          </div>`
-        ).join("");
+        cites.innerHTML = data.citations.map(c => `
+          <div class="cite-card">
+            <div class="cite-head">
+              <strong>[${esc(c.chunk_id)}${c.clause_id ? " · " + esc(c.clause_id) : ""}]</strong>
+              <span>RRF ${c.rrf_score.toFixed(4)}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--ink-muted);margin-bottom:4px;">${esc(c.section_path)}</div>
+            <div class="cite-body">${esc(c.excerpt)}</div>
+          </div>`).join("");
       }
 
-      document.getElementById("retrievalMeta").textContent =
-        `auth_docs=${data.authorized_doc_count} | seeds=${data.retrieval.seed_entities.length} | rels=${data.retrieval.traversed_relation_count}`;
+      document.getElementById("rrfMeta").textContent =
+        `docs=${data.authorized_doc_count} · seeds=${data.retrieval.seed_entities.length} · rels=${data.retrieval.traversed_relation_count}`;
 
-      const tbody = document.getElementById("rrfTableBody");
-      if (!data.retrieval.hits.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">0 authorized chunks retrieved.</td></tr>`;
-      } else {
-        tbody.innerHTML = data.retrieval.hits.map(h => `
+      const tbody = document.getElementById("rrfBody");
+      tbody.innerHTML = data.retrieval.hits.length
+        ? data.retrieval.hits.map(h => `
           <tr>
-            <td class="mono"><strong>${escapeHtml(h.chunk_id)}</strong><br><span style="color:var(--muted);font-size:0.72rem;">${escapeHtml(h.clause_id || "")}</span></td>
-            <td class="mono" style="color:var(--accent);font-weight:700;">${h.rrf_score.toFixed(4)}</td>
+            <td class="mono"><strong>${esc(h.chunk_id)}</strong><br><span style="font-size:11px;color:var(--ink-muted);">${esc(h.clause_id || "")}</span></td>
+            <td class="mono" style="font-weight:700;color:var(--navy);">${h.rrf_score.toFixed(4)}</td>
             <td class="mono">${h.bm25_rank ? "#" + h.bm25_rank + " (" + h.bm25_score.toFixed(1) + ")" : "—"}</td>
             <td class="mono">${h.dense_rank ? "#" + h.dense_rank + " (" + h.dense_score.toFixed(2) + ")" : "—"}</td>
             <td class="mono">${h.graph_rank ? "#" + h.graph_rank + " (" + h.graph_score.toFixed(1) + ")" : "—"}</td>
-            <td class="mono">${h.channels.map(c => `<span class="badge" style="background:var(--surface-2);color:#cbd5e1;margin-right:3px;">${c}</span>`).join("")}</td>
-          </tr>`).join("");
+            <td>${h.channels.map(c => `<span class="tag">${esc(c)}</span>`).join(" ")}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="6" style="color:var(--ink-muted);">0 authorized chunks retrieved.</td></tr>`;
+
+      const pPanel = document.getElementById("plannerPanel");
+      if (plan) {
+        pPanel.style.display = "block";
+        document.getElementById("plannerMeta").textContent =
+          `decomposed=${plan.decomposed ? "YES" : "NO"} · mmr_lambda=${plan.mmr_lambda}`;
+        const subHtml = plan.sub_queries.map((sq, i) => `
+          <div style="margin-bottom:8px;padding:8px;background:var(--surface-tint);border:1px solid var(--rule);">
+            <div class="mono" style="font-size:11px;color:var(--navy);">Step ${i + 1}: ${esc(sq.sub_query)}</div>
+            <div class="mono" style="font-size:11px;color:var(--ink-muted);margin-top:3px;">Seeds: ${esc(sq.seed_entity_ids.join(", ") || "none")} · Top: ${esc(sq.top_chunk_ids.join(", ") || "none")}</div>
+          </div>`).join("");
+        const bridgeHtml = plan.bridge_paths.length
+          ? `<div class="mono" style="font-size:11px;font-weight:700;color:var(--ink);margin:8px 0 4px;">Cross-Entity KG Bridge Paths:</div>` +
+            plan.bridge_paths.map(bp =>
+              `<div class="mono" style="font-size:11px;color:var(--ok-ink);margin-bottom:4px;">${esc(bp.source_entity_id)} → (${bp.length} hop) → ${esc(bp.target_entity_id)}</div>`
+            ).join("")
+          : "";
+        document.getElementById("plannerContent").innerHTML = subHtml + bridgeHtml;
+      } else {
+        pPanel.style.display = "none";
       }
     }
 
+    /* ---------------- VIEW 2: PHYSICS KNOWLEDGE GRAPH ---------------- */
     async function loadGraph() {
-      const res = await fetch("/api/v1/graph/overview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user: activeUserPayload(), top_centrality: 10 })
-      });
-      const data = await res.json();
-      document.getElementById("graphCounts").textContent = `${data.node_count} nodes | ${data.edge_count} edges`;
-      graphEdgesData = data.edges;
-      layoutAndDrawGraph(data.nodes, data.edges);
+      const data = await api("/api/v1/graph/overview", { user: userPayload(), top_centrality: 12 });
+      rawNodes = data.nodes;
+      rawEdges = data.edges;
+      document.getElementById("navGraphCount").textContent = `${data.node_count}n`;
+      document.getElementById("graphStatsLabel").textContent = `${data.node_count} nodes · ${data.edge_count} edges · ${data.clearance}`;
 
-      document.getElementById("centralityBody").innerHTML = data.top_centrality.map(c => `
-        <tr style="cursor:pointer;" onclick="inspectImpact('${escapeHtml(c.entity_id)}')">
-          <td class="mono" style="color:var(--accent);">${escapeHtml(c.canonical_name)}</td>
-          <td><span class="badge" style="background:${TYPE_COLORS[c.entity_type] || '#475569'}33;color:${TYPE_COLORS[c.entity_type] || '#e2e8f0'};">${c.entity_type}</span></td>
+      renderEntityFilters();
+      populatePathSelectors();
+      initPhysicsLayout();
+
+      document.getElementById("centralityTableBody").innerHTML = data.top_centrality.map(c => `
+        <tr class="clickable" onclick="runImpact('${esc(c.entity_id)}')">
+          <td class="mono" style="color:var(--navy);font-weight:600;">${esc(c.canonical_name)}</td>
+          <td><span class="tag">${esc(c.entity_type)}</span></td>
           <td class="mono">${c.degree}</td>
           <td class="mono">${c.pagerank.toFixed(4)}</td>
-        </tr>`).join("") || `<tr><td colspan="4" style="color:var(--muted);">No authorized entities.</td></tr>`;
-
-      const legend = document.getElementById("graphLegend");
-      legend.innerHTML = Object.entries(TYPE_COLORS).map(([t, col]) =>
-        `<span class="legend-item"><span class="legend-swatch" style="background:${col}"></span>${t}</span>`
-      ).join("");
+        </tr>`).join("") || `<tr><td colspan="4" style="color:var(--ink-muted);">No authorized entities.</td></tr>`;
     }
 
-    function layoutAndDrawGraph(nodes, edges) {
+    function renderEntityFilters() {
+      const presentTypes = new Set(rawNodes.map(n => n.entity_type));
+      const bar = document.getElementById("entityTypeFilters");
+      bar.innerHTML = Object.entries(NODE_COLORS)
+        .filter(([t]) => presentTypes.has(t))
+        .map(([t, col]) => {
+          const active = activeTypeFilters.has(t) ? "active" : "";
+          return `<button class="filter-chip ${active}" data-type="${t}"><span class="swatch" style="background:${col}"></span>${t}</button>`;
+        }).join("");
+      bar.querySelectorAll(".filter-chip").forEach(btn => {
+        btn.onclick = () => {
+          const t = btn.dataset.type;
+          if (activeTypeFilters.has(t)) activeTypeFilters.delete(t);
+          else activeTypeFilters.add(t);
+          renderEntityFilters();
+          drawPhysicsGraph();
+        };
+      });
+    }
+
+    function populatePathSelectors() {
+      const opts = rawNodes
+        .slice()
+        .sort((a, b) => a.entity_id.localeCompare(b.entity_id))
+        .map(n => `<option value="${esc(n.entity_id)}">[${esc(n.entity_type)}] ${esc(n.canonical_name)}</option>`)
+        .join("");
+      const s = document.getElementById("pathSourceSelect");
+      const t = document.getElementById("pathTargetSelect");
+      s.innerHTML = opts;
+      t.innerHTML = opts;
+      if (rawNodes.length >= 2) {
+        const pols = rawNodes.filter(n => n.entity_type === "POLICY");
+        if (pols.length >= 2) {
+          s.value = pols[0].entity_id;
+          t.value = pols[pols.length - 1].entity_id;
+        }
+      }
+    }
+
+    function initPhysicsLayout() {
       const canvas = document.getElementById("graphCanvas");
-      const ctx = canvas.getContext("2d");
       const W = canvas.width, H = canvas.height;
-      const cx = W / 2, cy = H / 2;
+      panX = 0; panY = 0; zoom = 1.0;
 
-      const policies = nodes.filter(n => n.entity_type === "POLICY");
-      const others = nodes.filter(n => n.entity_type !== "POLICY");
-
-      graphNodesLayout = [];
-      policies.forEach((n, idx) => {
-        const angle = (2 * Math.PI * idx) / Math.max(policies.length, 1) - Math.PI / 2;
-        const r = policies.length === 1 ? 0 : 105;
-        graphNodesLayout.push({ ...n, x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle), radius: 13 });
+      simNodes = rawNodes.map((n, idx) => {
+        const angle = (2 * Math.PI * idx) / Math.max(rawNodes.length, 1);
+        const r = n.entity_type === "POLICY" ? 95 : 195 + (idx % 3) * 28;
+        return {
+          ...n,
+          x: W / 2 + r * Math.cos(angle),
+          y: H / 2 + r * Math.sin(angle),
+          vx: 0,
+          vy: 0,
+          radius: n.entity_type === "POLICY" ? 13 : 6 + Math.min(n.degree, 7) * 0.75
+        };
       });
-      others.forEach((n, idx) => {
-        const ring = idx % 2 === 0 ? 195 : 235;
-        const angle = (2 * Math.PI * idx) / Math.max(others.length, 1);
-        graphNodesLayout.push({ ...n, x: cx + ring * 1.45 * Math.cos(angle), y: cy + ring * 0.92 * Math.sin(angle), radius: 6 + Math.min(n.degree, 6) * 0.7 });
-      });
-      drawGraph();
+      physicsFrames = 140;
+      if (animHandle) cancelAnimationFrame(animHandle);
+      tickPhysics();
     }
 
-    function drawGraph() {
+    function tickPhysics() {
+      const canvas = document.getElementById("graphCanvas");
+      const W = canvas.width, H = canvas.height;
+      const byId = new Map(simNodes.map(n => [n.entity_id, n]));
+
+      if (physicsFrames > 0) {
+        const repulsion = 1450;
+        const springLen = 115;
+        const springK = 0.018;
+        const centerK = 0.012;
+
+        for (let i = 0; i < simNodes.length; i++) {
+          const a = simNodes[i];
+          if (a === draggingNode) continue;
+          a.vx += (W / 2 - a.x) * centerK;
+          a.vy += (H / 2 - a.y) * centerK;
+          for (let j = i + 1; j < simNodes.length; j++) {
+            const b = simNodes[j];
+            let dx = a.x - b.x, dy = a.y - b.y;
+            let dist2 = dx * dx + dy * dy + 25;
+            let force = repulsion / dist2;
+            let dist = Math.sqrt(dist2);
+            let fx = (dx / dist) * force, fy = (dy / dist) * force;
+            a.vx += fx; a.vy += fy;
+            if (b !== draggingNode) { b.vx -= fx; b.vy -= fy; }
+          }
+        }
+
+        for (const e of rawEdges) {
+          const a = byId.get(e.source), b = byId.get(e.target);
+          if (!a || !b) continue;
+          let dx = b.x - a.x, dy = b.y - a.y;
+          let dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          let disp = (dist - springLen) * springK;
+          let fx = (dx / dist) * disp, fy = (dy / dist) * disp;
+          if (a !== draggingNode) { a.vx += fx; a.vy += fy; }
+          if (b !== draggingNode) { b.vx -= fx; b.vy -= fy; }
+        }
+
+        for (const n of simNodes) {
+          if (n === draggingNode) continue;
+          n.vx *= 0.82; n.vy *= 0.82;
+          n.x = Math.max(36, Math.min(W - 36, n.x + n.vx));
+          n.y = Math.max(36, Math.min(H - 36, n.y + n.vy));
+        }
+        physicsFrames--;
+      }
+
+      drawPhysicsGraph();
+      if (physicsFrames > 0 || draggingNode) {
+        animHandle = requestAnimationFrame(tickPhysics);
+      } else {
+        animHandle = null;
+      }
+    }
+
+    function drawPhysicsGraph() {
       const canvas = document.getElementById("graphCanvas");
       const ctx = canvas.getContext("2d");
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      const pos = new Map(graphNodesLayout.map(n => [n.entity_id, n]));
-      graphEdgesData.forEach(e => {
-        const a = pos.get(e.source), b = pos.get(e.target);
-        if (!a || !b) return;
-        const isHi = highlightedIds.size > 0 && highlightedIds.has(e.source) && highlightedIds.has(e.target);
+      ctx.save();
+      ctx.translate(canvas.width / 2 + panX, canvas.height / 2 + panY);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-canvas.width / 2, -canvas.height / 2);
+
+      const visible = new Map(
+        simNodes.filter(n => activeTypeFilters.has(n.entity_type)).map(n => [n.entity_id, n])
+      );
+
+      for (const e of rawEdges) {
+        const a = visible.get(e.source), b = visible.get(e.target);
+        if (!a || !b) continue;
+        const isPathEdge = highlightedEdges.has(`${e.source}|${e.target}`) || highlightedEdges.has(`${e.target}|${e.source}`);
+        const isImpactEdge = highlightedIds.size > 0 && highlightedIds.has(e.source) && highlightedIds.has(e.target);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
-        ctx.strokeStyle = e.relation_type === "SUPERSEDES"
-          ? "rgba(239,68,68,0.85)"
-          : isHi ? "rgba(56,189,248,0.75)" : "rgba(148,163,184,0.16)";
-        ctx.lineWidth = isHi || e.relation_type === "SUPERSEDES" ? 1.8 : 0.9;
+        if (e.relation_type === "SUPERSEDES") {
+          ctx.strokeStyle = "#991b1b";
+          ctx.lineWidth = 2.0;
+        } else if (isPathEdge) {
+          ctx.strokeStyle = "#1d3557";
+          ctx.lineWidth = 2.4;
+        } else if (isImpactEdge) {
+          ctx.strokeStyle = "rgba(29, 53, 87, 0.55)";
+          ctx.lineWidth = 1.4;
+        } else {
+          ctx.strokeStyle = "rgba(84, 82, 76, 0.16)";
+          ctx.lineWidth = 0.85;
+        }
         ctx.stroke();
-      });
+      }
 
-      graphNodesLayout.forEach(n => {
+      for (const n of visible.values()) {
         const dimmed = highlightedIds.size > 0 && !highlightedIds.has(n.entity_id);
+        const focused = n.entity_id === hoveredNodeId || highlightedIds.has(n.entity_id);
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
-        ctx.fillStyle = TYPE_COLORS[n.entity_type] || "#94a3b8";
-        ctx.globalAlpha = dimmed ? 0.2 : 0.95;
+        ctx.fillStyle = NODE_COLORS[n.entity_type] || "#54524c";
+        ctx.globalAlpha = dimmed ? 0.18 : 0.94;
         ctx.fill();
-        ctx.strokeStyle = highlightedIds.has(n.entity_id) ? "#ffffff" : "#0b1120";
-        ctx.lineWidth = highlightedIds.has(n.entity_id) ? 2.2 : 1.2;
+        ctx.strokeStyle = focused ? "#161614" : "#ffffff";
+        ctx.lineWidth = focused ? 2.2 : 1.4;
         ctx.stroke();
 
-        if (n.entity_type === "POLICY" || highlightedIds.has(n.entity_id)) {
-          ctx.fillStyle = "#f8fafc";
-          ctx.font = "600 10px Inter, sans-serif";
+        if (n.entity_type === "POLICY" || focused) {
+          ctx.globalAlpha = dimmed ? 0.25 : 1.0;
+          ctx.fillStyle = "#161614";
+          ctx.font = n.entity_type === "POLICY" ? "700 10.5px Georgia, serif" : "600 10px Segoe UI, sans-serif";
           ctx.textAlign = "center";
-          const shortLabel = n.entity_type === "POLICY" ? n.canonical_name.split(":")[0] : n.canonical_name.slice(0, 22);
-          ctx.fillText(shortLabel, n.x, n.y - n.radius - 5);
+          const label = n.entity_type === "POLICY" ? n.canonical_name.split(":")[0] : n.canonical_name.slice(0, 26);
+          ctx.fillText(label, n.x, n.y - n.radius - 6);
         }
         ctx.globalAlpha = 1.0;
-      });
+      }
+      ctx.restore();
     }
 
-    document.getElementById("graphCanvas").addEventListener("click", (evt) => {
-      const rect = evt.target.getBoundingClientRect();
-      const scaleX = evt.target.width / rect.width;
-      const scaleY = evt.target.height / rect.height;
-      const x = (evt.clientX - rect.left) * scaleX;
-      const y = (evt.clientY - rect.top) * scaleY;
-      const clicked = graphNodesLayout.find(n => Math.hypot(n.x - x, n.y - y) <= n.radius + 5);
-      if (clicked) inspectImpact(clicked.entity_id);
+    function screenToWorld(canvas, clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = (clientX - rect.left) * (canvas.width / rect.width);
+      const sy = (clientY - rect.top) * (canvas.height / rect.height);
+      return {
+        x: (sx - canvas.width / 2 - panX) / zoom + canvas.width / 2,
+        y: (sy - canvas.height / 2 - panY) / zoom + canvas.height / 2
+      };
+    }
+
+    function hitTestNode(world) {
+      for (let i = simNodes.length - 1; i >= 0; i--) {
+        const n = simNodes[i];
+        if (!activeTypeFilters.has(n.entity_type)) continue;
+        if (Math.hypot(n.x - world.x, n.y - world.y) <= n.radius + 5) return n;
+      }
+      return null;
+    }
+
+    const gCanvas = document.getElementById("graphCanvas");
+    let pointerDownPos = null;
+    gCanvas.addEventListener("mousedown", e => {
+      const world = screenToWorld(gCanvas, e.clientX, e.clientY);
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      const hit = hitTestNode(world);
+      if (hit) {
+        draggingNode = hit;
+        physicsFrames = Math.max(physicsFrames, 40);
+        if (!animHandle) tickPhysics();
+      } else {
+        isPanning = true;
+        panStartX = e.clientX - panX;
+        panStartY = e.clientY - panY;
+      }
     });
+    window.addEventListener("mousemove", e => {
+      if (draggingNode) {
+        const world = screenToWorld(gCanvas, e.clientX, e.clientY);
+        draggingNode.x = world.x;
+        draggingNode.y = world.y;
+        drawPhysicsGraph();
+        return;
+      }
+      if (isPanning) {
+        panX = e.clientX - panStartX;
+        panY = e.clientY - panStartY;
+        drawPhysicsGraph();
+        return;
+      }
+      const rect = gCanvas.getBoundingClientRect();
+      if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+        const hit = hitTestNode(screenToWorld(gCanvas, e.clientX, e.clientY));
+        const nextId = hit ? hit.entity_id : null;
+        if (nextId !== hoveredNodeId) {
+          hoveredNodeId = nextId;
+          document.getElementById("hoverReadout").textContent = hit
+            ? `${hit.entity_type}: ${hit.canonical_name} (deg=${hit.degree}, PR=${hit.pagerank.toFixed(4)})`
+            : "Hover a node to inspect";
+          drawPhysicsGraph();
+        }
+      }
+    });
+    window.addEventListener("mouseup", e => {
+      if (draggingNode && pointerDownPos && Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) < 4) {
+        runImpact(draggingNode.entity_id);
+      }
+      draggingNode = null;
+      isPanning = false;
+    });
+    gCanvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      zoom = Math.max(0.45, Math.min(2.6, zoom * (e.deltaY < 0 ? 1.1 : 0.91)));
+      drawPhysicsGraph();
+    }, { passive: false });
 
-    async function inspectImpact(entityId) {
-      const res = await fetch("/api/v1/graph/impact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user: activeUserPayload(), entity_id: entityId, max_hops: 2 })
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      highlightedIds = new Set([data.root_entity.entity_id, ...data.impacted_entities.map(e => e.entity_id)]);
-      drawGraph();
-      document.getElementById("impactBox").innerHTML = `
-        <div style="margin-bottom:8px;"><strong style="color:var(--accent);">${escapeHtml(data.root_entity.canonical_name)}</strong> <span class="badge" style="background:var(--surface-2);">${data.root_entity.entity_type}</span></div>
-        <div class="mono" style="font-size:0.78rem;margin-bottom:6px;">Impacted Entities (2-hop): <strong>${data.impacted_entity_count}</strong></div>
-        <div class="mono" style="font-size:0.78rem;margin-bottom:6px;">Affected Docs: <strong>${escapeHtml(data.affected_doc_ids.join(", "))}</strong></div>
-        <div class="mono" style="font-size:0.76rem;color:var(--muted);">Affected Chunks: ${escapeHtml(data.affected_chunk_ids.slice(0, 8).join(", "))}</div>`;
+    async function runImpact(entityId) {
+      try {
+        const data = await api("/api/v1/graph/impact", { user: userPayload(), entity_id: entityId, max_hops: 2 });
+        highlightedEdges.clear();
+        highlightedIds = new Set([data.root_entity.entity_id, ...data.impacted_entities.map(e => e.entity_id)]);
+        drawPhysicsGraph();
+        document.getElementById("impactInspector").innerHTML = `
+          <div style="margin-bottom:6px;"><strong>${esc(data.root_entity.canonical_name)}</strong> <span class="tag tag-navy">${esc(data.root_entity.entity_type)}</span></div>
+          <div class="mono" style="font-size:12px;margin-bottom:4px;">2-Hop Entities: <strong>${data.impacted_entity_count}</strong></div>
+          <div class="mono" style="font-size:12px;margin-bottom:4px;">Affected Policies: <strong>${esc(data.affected_doc_ids.join(", "))}</strong></div>
+          <div class="mono" style="font-size:11px;color:var(--ink-muted);">Chunks: ${esc(data.affected_chunk_ids.slice(0, 8).join(", "))}</div>`;
+      } catch (err) {
+        document.getElementById("impactInspector").textContent = err.message;
+      }
     }
 
-    async function loadAudit() {
-      const res = await fetch("/api/v1/audit?limit=25");
-      const data = await res.json();
-      document.getElementById("auditChainBadge").innerHTML = data.chain_valid
-        ? `<span class="badge badge-ok">SHA-256 CHAIN VALID</span>`
-        : `<span class="badge badge-err">CHAIN TAMPERED</span>`;
-      document.getElementById("auditTableBody").innerHTML = data.entries.map(e => `
+    async function findShortestPath() {
+      const src = document.getElementById("pathSourceSelect").value;
+      const dst = document.getElementById("pathTargetSelect").value;
+      const res = await api("/api/v1/graph/path", {
+        user: userPayload(), source_entity_id: src, target_entity_id: dst, max_hops: 5
+      });
+      const box = document.getElementById("pathResultBox");
+      if (!res.found) {
+        box.innerHTML = `<span class="tag tag-warn">No authorized path within 5 hops</span>`;
+        return;
+      }
+      highlightedIds = new Set([src, dst]);
+      highlightedEdges.clear();
+      res.hops.forEach(h => {
+        highlightedIds.add(h.from_entity_id);
+        highlightedIds.add(h.to_entity_id);
+        highlightedEdges.add(`${h.from_entity_id}|${h.to_entity_id}`);
+      });
+      drawPhysicsGraph();
+      box.innerHTML = `<div class="mono" style="font-size:11.5px;margin-bottom:6px;"><strong>${res.length} hop(s)</strong> found:</div>` +
+        res.hops.map(h =>
+          `<div class="mono" style="font-size:11px;margin-bottom:4px;padding:5px 7px;background:var(--surface-tint);border:1px solid var(--rule);">${esc(h.from_entity_id)} —[<strong>${esc(h.relation_type)}</strong>]→ ${esc(h.to_entity_id)} <span style="color:var(--ink-muted);">(${esc(h.evidence_chunk_id)})</span></div>`
+        ).join("");
+    }
+
+    /* ---------------- VIEW 3: CORPUS & POLICY CHANGE SIMULATOR ---------------- */
+    async function loadAuthorizedDocs() {
+      const data = await api("/api/v1/documents", { user: userPayload() });
+      authorizedDocs = data.documents;
+      const sel = document.getElementById("docSelect");
+      if (!authorizedDocs.length) {
+        sel.innerHTML = `<option value="">No authorized documents</option>`;
+        document.getElementById("docEditor").value = "";
+        document.getElementById("docMetaStrip").innerHTML = `<span class="tag tag-warn">0 accessible documents for this principal</span>`;
+        activeDocObj = null;
+        return;
+      }
+      sel.innerHTML = authorizedDocs.map(d =>
+        `<option value="${esc(d.doc_id)}">${esc(d.doc_id)} · v${esc(d.version)} (${esc(d.language.toUpperCase())})</option>`
+      ).join("");
+      selectDoc(authorizedDocs[0].doc_id);
+    }
+
+    function selectDoc(docId) {
+      activeDocObj = authorizedDocs.find(d => d.doc_id === docId) || null;
+      if (!activeDocObj) return;
+      document.getElementById("docEditor").value = activeDocObj.full_markdown;
+      document.getElementById("docMetaStrip").innerHTML = `
+        <span class="tag tag-navy">${esc(activeDocObj.doc_id)}</span>
+        <span class="tag">${esc(activeDocObj.clearance)}</span>
+        <span class="tag">v${esc(activeDocObj.version)} (${activeDocObj.version_count} snapshot)</span>
+        <span class="tag">owner: ${esc(activeDocObj.owner_department)}</span>
+        <span class="tag">sha256: ${esc(activeDocObj.content_hash.slice(0, 10))}</span>`;
+      document.getElementById("commitFeedback").textContent = "";
+    }
+
+    async function runDiffSimulation() {
+      if (!activeDocObj) return;
+      const proposed = document.getElementById("docEditor").value;
+      try {
+        const sim = await api("/api/v1/documents/diff", {
+          user: userPayload(),
+          doc_id: activeDocObj.doc_id,
+          proposed_markdown: proposed,
+          max_hops: 2
+        });
+        const badgeClass = sim.overall_risk === "CRITICAL" || sim.overall_risk === "HIGH"
+          ? "tag-crit" : sim.overall_risk === "MEDIUM" ? "tag-warn" : "tag-ok";
+        document.getElementById("diffRiskBadge").innerHTML = `<span class="tag ${badgeClass}">RISK: ${esc(sim.overall_risk)}</span>`;
+
+        const deltasHtml = sim.threshold_deltas.length
+          ? `<div style="margin-bottom:12px;"><div class="rail-section-label">Quantitative Threshold Shifts</div><table><thead><tr><th>Clause</th><th>Old</th><th>New</th><th>Delta</th><th>Risk</th></tr></thead><tbody>` +
+            sim.threshold_deltas.map(d => `
+              <tr>
+                <td class="mono">${esc(d.clause_key)}</td>
+                <td class="mono">${d.old_value.toLocaleString()} ${esc(d.unit)}</td>
+                <td class="mono"><strong>${d.new_value.toLocaleString()} ${esc(d.unit)}</strong></td>
+                <td class="mono">${d.delta_pct !== null ? (d.delta_pct > 0 ? "+" : "") + d.delta_pct + "%" : "—"}</td>
+                <td><span class="tag ${d.risk_classification === "HIGH" ? "tag-crit" : "tag-warn"}">${esc(d.risk_classification)}</span></td>
+              </tr>`).join("") + `</tbody></table></div>`
+          : "";
+
+        const diffsHtml = sim.clause_diffs
+          .filter(c => c.change_type !== "UNCHANGED")
+          .map(c => {
+            const lines = c.unified_diff.split("\n").map(line => {
+              if (line.startsWith("+") && !line.startsWith("+++")) return `<span class="diff-add">${esc(line)}</span>`;
+              if (line.startsWith("-") && !line.startsWith("---")) return `<span class="diff-del">${esc(line)}</span>`;
+              if (line.startsWith("@@")) return `<span class="diff-hdr">${esc(line)}</span>`;
+              return esc(line) + "\n";
+            }).join("");
+            return `<div style="margin-bottom:10px;"><div class="mono" style="font-size:11.5px;margin-bottom:4px;"><strong>${esc(c.clause_key)}</strong> · <span class="tag">${esc(c.change_type)}</span></div><pre class="diff-block">${lines}</pre></div>`;
+          }).join("");
+
+        document.getElementById("diffReportBox").innerHTML = `
+          <div style="margin-bottom:12px;padding:10px 12px;background:var(--surface-tint);border:1px solid var(--rule);font-size:13px;">
+            <strong>${esc(sim.summary)}</strong>
+            <div class="mono" style="font-size:11.5px;color:var(--ink-secondary);margin-top:6px;">
+              Blast Radius (${sim.impacted_entity_count} entities): <strong>${esc(sim.affected_doc_ids.join(", "))}</strong>
+            </div>
+          </div>
+          ${deltasHtml}
+          ${diffsHtml || '<div style="color:var(--ink-muted);">No textual differences detected against active policy.</div>'}`;
+      } catch (err) {
+        document.getElementById("diffReportBox").innerHTML = `<span class="tag tag-crit">Simulation Error: ${esc(err.message)}</span>`;
+      }
+    }
+
+    function loadSampleThresholdEdit() {
+      if (!activeDocObj) return;
+      let md = activeDocObj.full_markdown;
+      md = md.replace(/version:\s*([0-9.]+)/, (_, v) => `version: ${(parseFloat(v) + 0.1).toFixed(1)}`);
+      if (md.includes("EUR 25,000")) md = md.replace("EUR 25,000", "EUR 35,000");
+      else if (md.includes("EUR 75,000")) md = md.replace("EUR 75,000", "EUR 105,000");
+      else if (md.includes("7 years")) md = md.replace("7 years", "5 years");
+      else if (md.includes("24 hours")) md = md.replace("24 hours", "48 hours");
+      else md += "\n\n## 4. Draft Amendment [CL-DRAFT-1]\n\nTemporary ceiling increased to EUR 40,000.\n";
+      document.getElementById("docEditor").value = md;
+      runDiffSimulation();
+    }
+
+    async function commitEditedPolicy() {
+      if (!activeDocObj) return;
+      const md = document.getElementById("docEditor").value;
+      const res = await api("/api/v1/ingest", { source_name: `${activeDocObj.doc_id}_live.md`, markdown_content: md });
+      document.getElementById("commitFeedback").textContent =
+        `Committed (${res.status}). Graph now holds ${res.stats.entities} entities & ${res.stats.relations} relations.`;
+      await Promise.all([loadAuthorizedDocs(), loadGraph(), loadComplianceAudit(), loadHealth()]);
+    }
+
+    /* ---------------- VIEW 4: COMPLIANCE & FX AUDITOR ---------------- */
+    async function loadComplianceAudit() {
+      const fx = parseFloat(document.getElementById("fxInput").value) || 98.5;
+      const data = await api("/api/v1/compliance/audit", {
+        user: userPayload(), fx_eur_to_all: fx, fx_tolerance_pct: 1.0
+      });
+      document.getElementById("navFindingCount").textContent = String(data.total_findings);
+      document.getElementById("conflictScopeLabel").textContent =
+        `principal=${data.user_id} · clearance=${data.clearance} · fx=${data.fx_eur_to_all} ALL/EUR`;
+
+      document.getElementById("conflictKpis").innerHTML = [
+        { l: "Total Findings", v: data.total_findings },
+        { l: "High / Critical", v: data.high_or_critical_count },
+        { l: "Authorized Policies", v: data.authorized_doc_count },
+        { l: "FX Rate (ALL/EUR)", v: data.fx_eur_to_all.toFixed(2) }
+      ].map(k => `<div class="kpi"><div class="kpi-label">${k.l}</div><div class="kpi-value">${k.v}</div></div>`).join("");
+
+      const list = document.getElementById("findingsList");
+      if (!data.findings.length) {
+        list.innerHTML = `<span class="tag tag-ok">No compliance conflicts or FX drifts detected in your authorized view.</span>`;
+        return;
+      }
+      list.innerHTML = data.findings.map(f => {
+        const sevClass = f.severity === "HIGH" || f.severity === "CRITICAL" ? "tag-crit" : "tag-warn";
+        return `
+          <div class="finding-row sev-${esc(f.severity)}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+              <strong>${esc(f.title)}</strong>
+              <span><span class="tag">${esc(f.category)}</span> <span class="tag ${sevClass}">${esc(f.severity)}</span></span>
+            </div>
+            <div style="font-size:13px;color:var(--ink-secondary);margin-bottom:6px;">${esc(f.description)}</div>
+            <div class="mono" style="font-size:11px;color:var(--ink-muted);">ID: ${esc(f.finding_id)} · Docs: ${esc(f.doc_ids.join(", "))} · Evidence: ${esc(f.evidence_chunk_ids.join(", "))}</div>
+          </div>`;
+      }).join("");
+    }
+
+    /* ---------------- VIEW 5: AUDIT LEDGER & EVALS ---------------- */
+    async function loadAuditLedger() {
+      const data = await api("/api/v1/audit?limit=40");
+      document.getElementById("ledgerChainBadge").innerHTML = data.chain_valid
+        ? `<span class="tag tag-ok">SHA-256 Chain Intact · ${esc(data.chain_message)}</span>`
+        : `<span class="tag tag-crit">Tamper Detected · ${esc(data.chain_message)}</span>`;
+      document.getElementById("auditLedgerBody").innerHTML = data.entries.map(e => `
         <tr>
-          <td class="mono">${escapeHtml(e.event_id)}</td>
-          <td class="mono">${escapeHtml(e.user_id)}<br><span class="badge badge-${e.clearance}">${e.clearance}</span></td>
-          <td>${escapeHtml(e.query_text.slice(0, 68))}${e.query_text.length > 68 ? "..." : ""}</td>
-          <td>${e.abstained ? '<span class="badge badge-warn">ABSTAIN</span>' : '<span class="badge badge-ok">VERIFIED</span>'}</td>
-          <td class="mono" style="color:var(--muted);">${escapeHtml(e.entry_hash.slice(0, 10))}...</td>
-        </tr>`).join("") || `<tr><td colspan="5" style="color:var(--muted);">No queries audited yet.</td></tr>`;
+          <td class="mono">${esc(e.event_id)}</td>
+          <td class="mono">${esc(e.user_id)}<br><span class="tag">${esc(e.clearance)}</span></td>
+          <td>${esc(e.query_text.slice(0, 62))}${e.query_text.length > 62 ? "..." : ""}</td>
+          <td>${e.abstained ? '<span class="tag tag-warn">ABSTAIN</span>' : '<span class="tag tag-ok">VERIFIED</span>'}</td>
+          <td class="mono" style="color:var(--ink-muted);">${esc(e.entry_hash.slice(0, 12))}</td>
+        </tr>`).join("") || `<tr><td colspan="5" style="color:var(--ink-muted);">No audited queries yet.</td></tr>`;
     }
 
     async function loadEvals() {
-      const res = await fetch("/api/v1/evals/latest");
-      const r = await res.json();
-      const kpis = [
-        { label: "Adversarial RBAC Leakage", val: (r.rbac_leakage_rate * 100).toFixed(2) + "%", col: r.rbac_leakage_rate === 0 ? "var(--green)" : "var(--red)" },
-        { label: "Doc Recall@" + r.top_k, val: r.doc_recall_at_k.toFixed(3), col: "var(--accent)" },
-        { label: "Mean Reciprocal Rank", val: r.mrr.toFixed(3), col: "var(--accent)" },
-        { label: "NDCG@" + r.top_k, val: r.ndcg_at_k.toFixed(3), col: "var(--accent-2)" },
-        { label: "Abstention Accuracy", val: (r.abstention_accuracy * 100).toFixed(1) + "%", col: "var(--green)" },
-        { label: "Cases Passed", val: `${r.passed_cases}/${r.total_cases}`, col: "var(--text)" }
-      ];
-      document.getElementById("evalKpis").innerHTML = kpis.map(k =>
-        `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val" style="color:${k.col}">${k.val}</div></div>`
-      ).join("");
+      const r = await api("/api/v1/evals/latest");
+      document.getElementById("evalKpiStrip").innerHTML = [
+        { l: "Adversarial RBAC Leakage", v: (r.rbac_leakage_rate * 100).toFixed(2) + "%" },
+        { l: "Document Recall@" + r.top_k, v: r.doc_recall_at_k.toFixed(4) },
+        { l: "Mean Reciprocal Rank", v: r.mrr.toFixed(4) },
+        { l: "NDCG@" + r.top_k, v: r.ndcg_at_k.toFixed(4) },
+        { l: "Abstention Accuracy", v: (r.abstention_accuracy * 100).toFixed(1) + "%" },
+        { l: "Benchmark Verdict", v: r.gates_passed ? `PASS (${r.passed_cases}/${r.total_cases})` : "FAIL" }
+      ].map(k => `<div class="kpi"><div class="kpi-label">${k.l}</div><div class="kpi-value">${k.v}</div></div>`).join("");
+
       const fmt = v => v === null || v === undefined ? "—" : Number(v).toFixed(3);
-      document.getElementById("evalCatBody").innerHTML = r.categories.map(c => `
+      document.getElementById("evalCategoryBody").innerHTML = r.categories.map(c => `
         <tr>
-          <td class="mono">${escapeHtml(c.category)}</td>
+          <td class="mono">${esc(c.category)}</td>
           <td class="mono">${c.passed_cases}/${c.total_cases}</td>
           <td class="mono">${fmt(c.doc_recall_at_k)}</td>
           <td class="mono">${fmt(c.mrr)}</td>
+          <td class="mono">${fmt(c.ndcg_at_k)}</td>
           <td class="mono">${fmt(c.fact_hit_rate)}</td>
           <td class="mono">${(c.abstention_accuracy * 100).toFixed(0)}%</td>
-          <td class="mono" style="color:${c.rbac_leakage_rate === 0 ? 'var(--green)' : 'var(--red)'};">${(c.rbac_leakage_rate * 100).toFixed(1)}%</td>
+          <td class="mono"><strong>${(c.rbac_leakage_rate * 100).toFixed(1)}%</strong></td>
         </tr>`).join("");
     }
 
-    // Event bindings
-    document.querySelectorAll(".tab-btn").forEach(btn => {
+    /* ---------------- NAVIGATION & BINDINGS ---------------- */
+    document.querySelectorAll(".nav-item").forEach(btn => {
       btn.onclick = () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
         btn.classList.add("active");
-        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
-        if (btn.dataset.tab === "graph") drawGraph();
+        document.getElementById("view-" + btn.dataset.view).classList.add("active");
+        if (btn.dataset.view === "graph") drawPhysicsGraph();
       };
     });
-    document.querySelectorAll(".preset-chip").forEach(chip => {
-      chip.onclick = () => {
-        document.getElementById("queryInput").value = chip.dataset.q;
-        runQuery();
-      };
+    document.getElementById("personaSelect").onchange = e => setActivePersona(e.target.value);
+    document.getElementById("runQueryBtn").onclick = executeQuery;
+    document.getElementById("queryInput").addEventListener("keydown", e => { if (e.key === "Enter") executeQuery(); });
+    document.querySelectorAll(".sample-link").forEach(b => {
+      b.onclick = () => { document.getElementById("queryInput").value = b.dataset.q; executeQuery(); };
     });
-    document.getElementById("askBtn").onclick = runQuery;
-    document.getElementById("queryInput").addEventListener("keydown", e => { if (e.key === "Enter") runQuery(); });
+    document.getElementById("reheatGraphBtn").onclick = initPhysicsLayout;
+    document.getElementById("resetHighlightBtn").onclick = () => { highlightedIds.clear(); highlightedEdges.clear(); drawPhysicsGraph(); };
+    document.getElementById("findPathBtn").onclick = findShortestPath;
+    document.getElementById("docSelect").onchange = e => selectDoc(e.target.value);
+    document.getElementById("simulateDiffBtn").onclick = runDiffSimulation;
+    document.getElementById("sampleRelaxBtn").onclick = loadSampleThresholdEdit;
+    document.getElementById("commitDocBtn").onclick = commitEditedPolicy;
+    document.getElementById("runAuditScanBtn").onclick = loadComplianceAudit;
+    document.getElementById("refreshAuditBtn").onclick = loadAuditLedger;
 
-    loadHealth();
-    loadPersonas();
+    Promise.all([loadHealth(), loadPersonas(), loadAuditLedger(), loadEvals()]);
   </script>
 </body>
 </html>
