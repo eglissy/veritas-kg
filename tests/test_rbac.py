@@ -142,11 +142,19 @@ class TestRBACPolicyEngine(unittest.TestCase):
         )
         self.assertEqual(
             {d.doc_id for d in self.engine.filter_documents(ai_engineer, docs)},
-            {"POL-SEC-004"},
+            {"POL-SEC-004", "POL-OPS-007"},
         )
         self.assertEqual(
             {d.doc_id for d in self.engine.filter_documents(internal_auditor, docs)},
-            {"POL-FIN-001", "POL-FIN-002", "POL-AUD-003", "POL-SEC-004", "POL-FIN-005"},
+            {
+                "POL-FIN-001",
+                "POL-FIN-002",
+                "POL-AUD-003",
+                "POL-SEC-004",
+                "POL-FIN-005",
+                "POL-OPS-007",
+                "POL-AML-008",
+            },
         )
         self.assertEqual(
             {d.doc_id for d in self.engine.filter_documents(cfo, docs)},
@@ -157,6 +165,8 @@ class TestRBACPolicyEngine(unittest.TestCase):
                 "POL-SEC-004",
                 "POL-FIN-005",
                 "POL-EXEC-006",
+                "POL-OPS-007",
+                "POL-AML-008",
             },
         )
 

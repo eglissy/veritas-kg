@@ -25,6 +25,11 @@ class QueryRequest(BaseModel):
     user: UserContextRequest
     query: str = Field(..., min_length=2, max_length=2000)
     top_k: int = Field(default=5, ge=1, le=15)
+    as_of_date: str | None = Field(
+        default=None,
+        pattern=r"^\d{4}-\d{2}-\d{2}$",
+        description="Optional ISO point-in-time cutoff (YYYY-MM-DD).",
+    )
 
 
 class IngestDocumentRequest(BaseModel):
@@ -39,6 +44,7 @@ class GraphOverviewRequest(BaseModel):
 
     user: UserContextRequest
     top_centrality: int = Field(default=12, ge=1, le=50)
+    as_of_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class ImpactAnalysisRequest(BaseModel):
@@ -47,6 +53,7 @@ class ImpactAnalysisRequest(BaseModel):
     user: UserContextRequest
     entity_id: str = Field(..., min_length=3, examples=["POLICY::pol_fin_001"])
     max_hops: int = Field(default=2, ge=1, le=4)
+    as_of_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class ShortestPathRequest(BaseModel):
@@ -56,6 +63,15 @@ class ShortestPathRequest(BaseModel):
     source_entity_id: str = Field(..., min_length=3)
     target_entity_id: str = Field(..., min_length=3)
     max_hops: int = Field(default=5, ge=1, le=6)
+    as_of_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class GraphAnalyticsRequest(BaseModel):
+    """Request Brandes betweenness bottlenecks, community clusters, and governance timeline."""
+
+    user: UserContextRequest
+    top_k: int = Field(default=8, ge=1, le=30)
+    as_of_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class DocumentListRequest(BaseModel):

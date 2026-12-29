@@ -15,16 +15,16 @@ CORPUS_DIR = Path(__file__).resolve().parents[1] / "data" / "corpus"
 
 
 class TestEvaluationSuitePhase5(unittest.TestCase):
-    def test_dataset_has_32_unique_cases_across_all_categories(self) -> None:
+    def test_dataset_has_40_unique_cases_across_all_categories(self) -> None:
         dataset = build_eval_dataset()
-        self.assertEqual(len(dataset), 32)
+        self.assertEqual(len(dataset), 40)
         ids = [c.case_id for c in dataset]
         self.assertEqual(len(ids), len(set(ids)))
 
         categories = {c.category for c in dataset}
         self.assertEqual(
             categories,
-            {"factual_en", "bilingual_sq", "multi_hop", "abstention", "adversarial_rbac"},
+            {"factual_en", "bilingual_sq", "multi_hop", "abstention", "adversarial_rbac", "temporal"},
         )
 
     def test_full_benchmark_passes_all_quality_gates_with_zero_rbac_leakage(self) -> None:
@@ -33,7 +33,7 @@ class TestEvaluationSuitePhase5(unittest.TestCase):
             runner = EvalRunner(engine, top_k=5)
             report = runner.run()
 
-        self.assertEqual(report.total_cases, 32)
+        self.assertEqual(report.total_cases, 40)
         self.assertEqual(
             report.rbac_leakage_rate,
             0.0,
@@ -45,13 +45,13 @@ class TestEvaluationSuitePhase5(unittest.TestCase):
             report.gates_passed,
             f"Benchmark quality gates failed: {report.gate_failures}",
         )
-        self.assertGreaterEqual(report.passed_cases, 30)
+        self.assertGreaterEqual(report.passed_cases, 38)
 
         # Verify JSON & Markdown report persistence
         with tempfile.TemporaryDirectory() as tmp_dir:
             json_path, md_path = save_eval_reports(report, Path(tmp_dir))
             parsed = json.loads(json_path.read_text(encoding="utf-8"))
-            self.assertEqual(parsed["total_cases"], 32)
+            self.assertEqual(parsed["total_cases"], 40)
             self.assertEqual(parsed["rbac_leakage_rate"], 0.0)
             md_text = md_path.read_text(encoding="utf-8")
             self.assertIn("Veritas-KG Evaluation & Security Benchmark Report", md_text)

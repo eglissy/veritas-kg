@@ -264,6 +264,49 @@ _ONTOLOGY_LEXICON: tuple[_LexiconEntry, ...] = (
         entity_type=EntityType.REGULATION,
         aliases=("iso 27001",),
     ),
+    _LexiconEntry(
+        entity_id="REGULATION::eu_dora",
+        canonical_name="EU DORA (Digital Operational Resilience Act)",
+        entity_type=EntityType.REGULATION,
+        aliases=("digital operational resilience act", "dora"),
+    ),
+    _LexiconEntry(
+        entity_id="REGULATION::ligji_9917_aml",
+        canonical_name="Ligji Nr. 9917 (Albanian AML/CFT Law)",
+        entity_type=EntityType.REGULATION,
+        aliases=("ligji nr. 9917", "ligji 9917"),
+    ),
+    # Additional Committees / Regulators & Controls / Risks (DORA + AML/KYC)
+    _LexiconEntry(
+        entity_id="COMMITTEE::fiu_albania",
+        canonical_name="FIU Albania (DPPPP)",
+        entity_type=EntityType.COMMITTEE,
+        aliases=("fiu albania", "dpppp"),
+    ),
+    _LexiconEntry(
+        entity_id="CONTROL::vendor_exit_plan",
+        canonical_name="Vendor Exit Plan",
+        entity_type=EntityType.CONTROL,
+        aliases=("vendor exit plan", "vendor exit strategy"),
+    ),
+    _LexiconEntry(
+        entity_id="CONTROL::enhanced_due_diligence",
+        canonical_name="Enhanced Due Diligence (EDD / KYC)",
+        entity_type=EntityType.CONTROL,
+        aliases=("enhanced due diligence", "kyc", "verifikim të plotë të identitetit"),
+    ),
+    _LexiconEntry(
+        entity_id="RISK::critical_cloud_outage",
+        canonical_name="Critical Cloud Outage",
+        entity_type=EntityType.RISK,
+        aliases=("critical cloud outage", "service interruption"),
+    ),
+    _LexiconEntry(
+        entity_id="RISK::money_laundering_structuring",
+        canonical_name="Money Laundering & Transaction Structuring",
+        entity_type=EntityType.RISK,
+        aliases=("pastrim parash", "strukturim transaksionesh", "transaksionet e dyshimta", "money laundering"),
+    ),
     # Risks & Sensitive Initiatives
     _LexiconEntry(
         entity_id="RISK::split_order_circumvention",

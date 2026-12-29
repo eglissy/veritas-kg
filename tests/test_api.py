@@ -96,7 +96,7 @@ class TestFastAPIPhase6(unittest.TestCase):
         data = json.loads(body)
         self.assertEqual(data["status"], "ok")
         self.assertTrue(data["audit_chain_valid"])
-        self.assertEqual(data["stats"]["documents"], 6)
+        self.assertEqual(data["stats"]["documents"], 8)
 
         ui_status, ui_headers, ui_body = _asgi_request(self.app, "GET", "/")
         self.assertEqual(ui_status, 200)
@@ -109,7 +109,7 @@ class TestFastAPIPhase6(unittest.TestCase):
         self.assertEqual(status, 200)
         personas = {p["key"]: p for p in json.loads(body)["personas"]}
         self.assertEqual(personas["junior_analyst"]["authorized_doc_count"], 3)
-        self.assertEqual(personas["cfo"]["authorized_doc_count"], 6)
+        self.assertEqual(personas["cfo"]["authorized_doc_count"], 8)
 
         # Junior analyst probing RESTRICTED Project Meridian -> abstains with 0% leak
         s1, _, b1 = _asgi_request(
@@ -194,7 +194,7 @@ class TestFastAPIPhase6(unittest.TestCase):
 
         # Runtime document ingestion endpoint
         new_doc = """---
-doc_id: POL-OPS-007
+doc_id: POL-OPS-099
 title: Cloud Incident Escalation Addendum
 language: en
 clearance: INTERNAL
@@ -204,7 +204,7 @@ allowed_departments: [operations, finance]
 
 # Cloud Incident Escalation Addendum
 
-## 1. Escalation Rule [CL-OPS-007.1]
+## 1. Escalation Rule [CL-OPS-099.1]
 
 Critical cloud outages exceeding 4 hours must be reported to the CFO immediately.
 """
@@ -212,11 +212,11 @@ Critical cloud outages exceeding 4 hours must be reported to the CFO immediately
             self.app,
             "POST",
             "/api/v1/ingest",
-            json_body={"source_name": "POL-OPS-007.md", "markdown_content": new_doc},
+            json_body={"source_name": "POL-OPS-099.md", "markdown_content": new_doc},
         )
         self.assertEqual(s_ing, 200)
         self.assertEqual(json.loads(b_ing)["status"], "inserted")
-        self.assertEqual(json.loads(b_ing)["stats"]["documents"], 7)
+        self.assertEqual(json.loads(b_ing)["stats"]["documents"], 9)
 
     def test_audit_and_evals_endpoints(self) -> None:
         # Execute one query first so audit trail has an entry
@@ -232,10 +232,10 @@ Critical cloud outages exceeding 4 hours must be reported to the CFO immediately
         self.assertTrue(aud["chain_valid"])
         self.assertEqual(aud["count"], 1)
 
-        s_ev, _, b_ev = _asgi_request(self.app, "GET", "/api/v1/evals/latest")
+        s_ev, _, b_ev = _asgi_request(self.app, "GET", "/api/v1/evals/latest", query_string="refresh=true")
         self.assertEqual(s_ev, 200)
         ev = json.loads(b_ev)
-        self.assertEqual(ev["total_cases"], 32)
+        self.assertEqual(ev["total_cases"], 40)
         self.assertEqual(ev["rbac_leakage_rate"], 0.0)
         self.assertTrue(ev["gates_passed"])
 

@@ -8,6 +8,11 @@ from pathlib import Path
 
 from veritas_kg.audit.logger import AuditEntry, ComplianceAuditLogger
 from veritas_kg.domain.models import UserContext
+from veritas_kg.graph.analytics import (
+    GraphAnalyticsEngine,
+    GraphTopologyReport,
+    TimelineSnapshot,
+)
 from veritas_kg.graph.conflicts import ComplianceAuditReport, ComplianceConflictAuditor
 from veritas_kg.graph.engine import KnowledgeGraphService
 from veritas_kg.graph.extractor import KnowledgeExtractor
@@ -87,6 +92,7 @@ class VeritasEngine:
             pipeline=self.kg_service.pipeline,
         )
         self.conflict_auditor = ComplianceConflictAuditor(self.store, self.graph, self.rbac)
+        self.analytics = GraphAnalyticsEngine(self.store, self.rbac)
         self.synthesizer: AnswerSynthesizer = synthesizer or DeterministicGroundedSynthesizer()
         self.verifier = verifier or ClaimVerifier()
         self.audit = ComplianceAuditLogger(self.store)
@@ -122,12 +128,13 @@ class VeritasEngine:
         query: str,
         *,
         top_k: int | None = None,
+        as_of_date: str | None = None,
     ) -> RAGResponse:
-        """Execute pre-retrieval RBAC hybrid search, grounded synthesis, verification, and audit."""
+        """Execute pre-retrieval RBAC & temporal hybrid search, grounded synthesis, verification, and audit."""
         t0 = time.perf_counter()
         language = detect_language(query, fallback=user.preferred_language)
 
-        retrieval = self.retriever.retrieve(user, query, top_k=top_k)
+        retrieval = self.retriever.retrieve(user, query, top_k=top_k, as_of_date=as_of_date)
         policy_alerts = detect_policy_alerts(retrieval)
 
         draft = self.synthesizer.synthesize(
@@ -239,5 +246,18 @@ class VeritasEngine:
         query: str,
         *,
         top_k: int = 5,
+        as_of_date: str | None = None,
     ) -> QueryPlanResult:
-        return self.planner.plan_and_retrieve(user, query, top_k=top_k)
+        return self.planner.plan_and_retrieve(user, query, top_k=top_k, as_of_date=as_of_date)
+
+    def compute_graph_topology(
+        self,
+        user: UserContext,
+        *,
+        top_k: int = 8,
+        as_of_date: str | None = None,
+    ) -> GraphTopologyReport:
+        return self.analytics.compute_topology(user, top_k=top_k, as_of_date=as_of_date)
+
+    def compute_governance_timeline(self, user: UserContext) -> list[TimelineSnapshot]:
+        return self.analytics.compute_timeline(user)

@@ -90,9 +90,11 @@ class KnowledgeGraphEngine:
     def _authorized_graph(
         self,
         user: UserContext,
+        *,
+        as_of_date: str | None = None,
     ) -> tuple[dict[str, Entity], list[Relation]]:
-        entities = self.store.get_authorized_entities(user, self.rbac)
-        relations = self.store.get_authorized_relations(user, self.rbac)
+        entities = self.store.get_authorized_entities(user, self.rbac, as_of_date=as_of_date)
+        relations = self.store.get_authorized_relations(user, self.rbac, as_of_date=as_of_date)
         return entities, relations
 
     @staticmethod
@@ -110,9 +112,15 @@ class KnowledgeGraphEngine:
             )
         return adj
 
-    def resolve_entities_in_text(self, user: UserContext, text: str) -> list[Entity]:
+    def resolve_entities_in_text(
+        self,
+        user: UserContext,
+        text: str,
+        *,
+        as_of_date: str | None = None,
+    ) -> list[Entity]:
         """Match authorized entities mentioned in a natural-language EN/SQ query."""
-        entities, _ = self._authorized_graph(user)
+        entities, _ = self._authorized_graph(user, as_of_date=as_of_date)
         query_lower = text.lower()
         matched: list[Entity] = []
 
@@ -129,12 +137,13 @@ class KnowledgeGraphEngine:
         seed_entity_ids: Iterable[str],
         *,
         max_hops: int = 2,
+        as_of_date: str | None = None,
     ) -> Subgraph:
         """Bounded BFS expanding `max_hops` from authorized seed entities."""
         if max_hops < 0:
             raise ValueError("max_hops must be non-negative.")
 
-        entities, relations = self._authorized_graph(user)
+        entities, relations = self._authorized_graph(user, as_of_date=as_of_date)
         valid_seeds = tuple(sorted({eid for eid in seed_entity_ids if eid in entities}))
         if not valid_seeds:
             return Subgraph(
@@ -163,7 +172,9 @@ class KnowledgeGraphEngine:
                     queue.append(neighbor)
 
         reached_ids = sorted(distances.keys())
-        chunk_map = self.store.get_chunk_ids_for_entities(user, self.rbac, reached_ids)
+        chunk_map = self.store.get_chunk_ids_for_entities(
+            user, self.rbac, reached_ids, as_of_date=as_of_date
+        )
         chunk_ids = sorted(
             {cid for cids in chunk_map.values() for cid in cids}
             | {rel.evidence_chunk_id for rel in visited_relations.values()}
@@ -184,9 +195,10 @@ class KnowledgeGraphEngine:
         target_entity_id: str,
         *,
         max_hops: int = 5,
+        as_of_date: str | None = None,
     ) -> GraphPath | None:
         """Find the shortest provenance-backed path between two authorized entities."""
-        entities, relations = self._authorized_graph(user)
+        entities, relations = self._authorized_graph(user, as_of_date=as_of_date)
         if source_entity_id not in entities or target_entity_id not in entities:
             return None
         if source_entity_id == target_entity_id:
@@ -243,14 +255,17 @@ class KnowledgeGraphEngine:
         entity_id: str,
         *,
         max_hops: int = 2,
+        as_of_date: str | None = None,
     ) -> ImpactReport | None:
         """Compute blast radius of changing a policy, control, role, or threshold."""
-        entities, _ = self._authorized_graph(user)
+        entities, _ = self._authorized_graph(user, as_of_date=as_of_date)
         root = entities.get(entity_id)
         if root is None:
             return None
 
-        subgraph = self.get_k_hop_neighborhood(user, [entity_id], max_hops=max_hops)
+        subgraph = self.get_k_hop_neighborhood(
+            user, [entity_id], max_hops=max_hops, as_of_date=as_of_date
+        )
         impacted = tuple(e for e in subgraph.entities if e.entity_id != entity_id)
         impacted_policies = tuple(
             sorted(e.entity_id for e in impacted if e.entity_type == EntityType.POLICY)
@@ -276,9 +291,10 @@ class KnowledgeGraphEngine:
         top_k: int = 10,
         damping: float = 0.85,
         iterations: int = 30,
+        as_of_date: str | None = None,
     ) -> list[CentralityScore]:
         """Rank authorized entities by undirected degree and iterative PageRank."""
-        entities, relations = self._authorized_graph(user)
+        entities, relations = self._authorized_graph(user, as_of_date=as_of_date)
         if not entities:
             return []
 

@@ -680,6 +680,10 @@
     <label class="rail-heading" for="personaSelect">Active RBAC Principal</label>
     <div class="principal-card">
       <select id="personaSelect" aria-describedby="principalScopeHint"></select>
+      <label class="field-label" for="asOfSelect" style="font-size:11px;margin-top:4px;">Point-in-Time Snapshot (As-Of)</label>
+      <select id="asOfSelect" aria-label="Point-in-time policy cutoff date" style="margin-bottom:8px;">
+        <option value="">Latest (All Effective Policies)</option>
+      </select>
       <dl class="principal-meta" id="principalScopeHint">
         <dt>Tenant</dt><dd id="metaTenant">—</dd>
         <dt>Department</dt><dd id="metaDept">—</dd>
@@ -769,6 +773,8 @@
           <button type="button" class="chip" data-q="Cilat janë pragjet e miratimit në Lekë (ALL) dhe rregullat për shpenzimet jashtë buxhetit sipas POL-FIN-005?">SQ: Pragjet ALL &amp; Buxheti (POL-FIN-005)</button>
           <button type="button" class="chip" data-q="Compare Tier 3 procurement rules in POL-FIN-001 and explain how split orders are audited under POL-AUD-003">Multi-Hop: POL-FIN-001 → POL-AUD-003</button>
           <button type="button" class="chip" data-q="Under POL-FIN-002 what verification controls apply to outbound wire transfers above EUR 75,000?">Confidential: SWIFT &amp; Voice Callback</button>
+          <button type="button" class="chip" data-q="Cili është pragu i raportimit cash pranë FIU Albania (DPPPP) dhe koha e raportimit STR në POL-AML-008?">SQ Confidential: AML/KYC (POL-AML-008)</button>
+          <button type="button" class="chip" data-q="What uptime floor and critical cloud outage escalation SLA apply under DORA in POL-OPS-007?">DORA Cloud Resilience (POL-OPS-007)</button>
           <button type="button" class="chip" data-q="Does Project Meridian POL-EXEC-006 supersede standard procurement workflows in POL-FIN-001?">Override: SUPERSEDES Check</button>
         </div>
       </div>
@@ -900,6 +906,20 @@
               </table>
             </div>
           </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2><span>Brandes Betweenness &amp; Communities</span></h2>
+              <span class="mono" id="topologyMeta" style="font-size:11px;color:var(--color-muted-foreground);"></span>
+            </div>
+            <div class="table-wrap" style="margin-bottom:10px;">
+              <table>
+                <thead><tr><th>Bridge Bottleneck</th><th>Betweenness</th><th>Clustering</th></tr></thead>
+                <tbody id="bottlenecksBody"></tbody>
+              </table>
+            </div>
+            <div id="clustersBox" style="font-size:12px;color:var(--color-muted-foreground);"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -983,7 +1003,7 @@
 
       <div class="grid-asymmetric">
         <div class="panel">
-          <div class="panel-header"><h2><span>32-Case Bilingual &amp; Adversarial RBAC Benchmark</span></h2></div>
+          <div class="panel-header"><h2><span>40-Case Bilingual, Temporal &amp; Adversarial RBAC Benchmark</span></h2></div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -1103,6 +1123,11 @@
       await setActivePersona(defaultKey);
     }
 
+    function activeAsOfDate() {
+      const val = document.getElementById("asOfSelect").value;
+      return val ? val : null;
+    }
+
     async function setActivePersona(key) {
       activePersona = personas.find(p => p.key === key) || personas[0];
       document.getElementById("metaTenant").textContent = activePersona.tenant_id;
@@ -1114,7 +1139,7 @@
 
       highlightedIds.clear();
       highlightedEdges.clear();
-      await Promise.all([loadGraph(), loadAuthorizedDocs(), loadComplianceAudit()]);
+      await Promise.all([loadGraph(), loadGraphAnalytics(true), loadAuthorizedDocs(), loadComplianceAudit()]);
       announce(`Active principal switched to ${activePersona.key} with ${activePersona.clearance} clearance and ${activePersona.authorized_doc_count} authorized documents.`);
     }
 
@@ -1138,9 +1163,10 @@
       btn.querySelector("span").textContent = "Searching...";
       try {
         const showPlan = document.getElementById("planToggle").checked;
+        const asOf = activeAsOfDate();
         const [rag, plan] = await Promise.all([
-          api("/api/v1/query", { user: userPayload(), query: q, top_k: 5 }),
-          showPlan ? api("/api/v1/query/plan", { user: userPayload(), query: q, top_k: 5 }) : Promise.resolve(null)
+          api("/api/v1/query", { user: userPayload(), query: q, top_k: 5, as_of_date: asOf }),
+          showPlan ? api("/api/v1/query/plan", { user: userPayload(), query: q, top_k: 5, as_of_date: asOf }) : Promise.resolve(null)
         ]);
         renderQueryResult(rag, plan);
         announce(rag.abstained ? "Query abstained due to insufficient authorized evidence." : `Verified answer returned with ${rag.citations.length} citations.`);
@@ -1222,11 +1248,12 @@
 
     /* ---------------- VIEW 2: ACCESSIBLE PHYSICS KNOWLEDGE GRAPH ---------------- */
     async function loadGraph() {
-      const data = await api("/api/v1/graph/overview", { user: userPayload(), top_centrality: 15 });
+      const asOf = activeAsOfDate();
+      const data = await api("/api/v1/graph/overview", { user: userPayload(), top_centrality: 15, as_of_date: asOf });
       rawNodes = data.nodes;
       rawEdges = data.edges;
       document.getElementById("navGraphCount").textContent = `${data.node_count}n`;
-      document.getElementById("graphStatsLabel").textContent = `${data.node_count} nodes · ${data.edge_count} edges · ${data.clearance}`;
+      document.getElementById("graphStatsLabel").textContent = `${data.node_count} nodes · ${data.edge_count} edges · ${data.clearance}${asOf ? " · as-of " + asOf : ""}`;
 
       renderEntityFilters();
       populatePathSelectors();
@@ -1243,6 +1270,34 @@
       document.querySelectorAll(".row-action-btn").forEach(btn => {
         btn.onclick = () => runImpact(btn.dataset.entityId);
       });
+    }
+
+    async function loadGraphAnalytics(populateTimeline = false) {
+      const asOf = activeAsOfDate();
+      const data = await api("/api/v1/graph/analytics", { user: userPayload(), top_k: 6, as_of_date: asOf });
+      const topo = data.topology;
+      document.getElementById("topologyMeta").textContent =
+        `density=${topo.density} · comp=${topo.connected_components} · avgC=${topo.avg_clustering_coeff}`;
+      document.getElementById("bottlenecksBody").innerHTML = topo.top_bottlenecks.map(b => `
+        <tr>
+          <td class="mono" style="font-weight:600;color:var(--color-primary);">${esc(b.canonical_name)}</td>
+          <td class="mono">${b.betweenness.toFixed(4)}</td>
+          <td class="mono">${b.clustering_coeff.toFixed(3)}</td>
+        </tr>`).join("") || `<tr><td colspan="3" style="color:var(--color-muted-foreground);">No bottlenecks computed.</td></tr>`;
+
+      document.getElementById("clustersBox").innerHTML = topo.clusters.slice(0, 5).map(cl =>
+        `<div class="mono" style="font-size:11px;margin-bottom:4px;"><strong>${esc(cl.cluster_id)}</strong> (${cl.member_count} nodes): ${esc(cl.policy_ids.join(", ") || cl.top_entity_names.slice(0, 2).join(", "))}</div>`
+      ).join("");
+
+      if (populateTimeline) {
+        const sel = document.getElementById("asOfSelect");
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">Latest (All Effective Policies)</option>` +
+          data.timeline.map(s =>
+            `<option value="${esc(s.effective_date)}">As of ${esc(s.effective_date)} (${s.cumulative_doc_count} docs: +${esc(s.newly_effective_docs.join(","))})</option>`
+          ).join("");
+        if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+      }
     }
 
     function renderEntityFilters() {
@@ -1531,7 +1586,9 @@
 
     async function runImpact(entityId) {
       try {
-        const data = await api("/api/v1/graph/impact", { user: userPayload(), entity_id: entityId, max_hops: 2 });
+        const data = await api("/api/v1/graph/impact", {
+          user: userPayload(), entity_id: entityId, max_hops: 2, as_of_date: activeAsOfDate()
+        });
         highlightedEdges.clear();
         highlightedIds = new Set([data.root_entity.entity_id, ...data.impacted_entities.map(e => e.entity_id)]);
         drawPhysicsGraph();
@@ -1550,7 +1607,7 @@
       const src = document.getElementById("pathSourceSelect").value;
       const dst = document.getElementById("pathTargetSelect").value;
       const res = await api("/api/v1/graph/path", {
-        user: userPayload(), source_entity_id: src, target_entity_id: dst, max_hops: 5
+        user: userPayload(), source_entity_id: src, target_entity_id: dst, max_hops: 5, as_of_date: activeAsOfDate()
       });
       const box = document.getElementById("pathResultBox");
       if (!res.found) {
@@ -1764,6 +1821,12 @@
       };
     });
     document.getElementById("personaSelect").onchange = e => setActivePersona(e.target.value);
+    document.getElementById("asOfSelect").onchange = async () => {
+      highlightedIds.clear();
+      highlightedEdges.clear();
+      await Promise.all([loadGraph(), loadGraphAnalytics(false)]);
+      announce(activeAsOfDate() ? `Point-in-time cutoff set to ${activeAsOfDate()}.` : "Point-in-time cutoff cleared to latest.");
+    };
     document.getElementById("runQueryBtn").onclick = executeQuery;
     document.getElementById("queryInput").addEventListener("keydown", e => {
       if (e.key === "Enter") {

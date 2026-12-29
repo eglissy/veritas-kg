@@ -16,6 +16,7 @@ from veritas_kg import __version__
 from veritas_kg.api.schemas import (
     ComplianceAuditRequest,
     DocumentListRequest,
+    GraphAnalyticsRequest,
     GraphOverviewRequest,
     ImpactAnalysisRequest,
     IngestDocumentRequest,
@@ -144,10 +145,15 @@ def create_app(
 
     @application.post("/api/v1/query")
     def query_rag(request: QueryRequest) -> dict[str, Any]:
-        """Run pre-retrieval RBAC Hybrid Search + Grounded RAG + Citation Verification."""
+        """Run pre-retrieval RBAC & temporal Hybrid Search + Grounded RAG + Citation Verification."""
         engine = get_engine()
         user = _to_user_context(request.user)
-        resp = engine.ask(user, request.query, top_k=request.top_k)
+        resp = engine.ask(
+            user,
+            request.query,
+            top_k=request.top_k,
+            as_of_date=request.as_of_date,
+        )
 
         return {
             "query": resp.query,
@@ -224,18 +230,27 @@ def create_app(
 
     @application.post("/api/v1/graph/overview")
     def graph_overview(request: GraphOverviewRequest) -> dict[str, Any]:
-        """Return RBAC-filtered Knowledge Graph nodes, edges, and PageRank centrality."""
+        """Return RBAC-filtered (and optional point-in-time) Knowledge Graph nodes, edges, and PageRank."""
         engine = get_engine()
         user = _to_user_context(request.user)
-        auth_docs = engine.store.get_authorized_documents(user, engine.rbac)
-        entities = engine.store.get_authorized_entities(user, engine.rbac)
-        relations = engine.store.get_authorized_relations(user, engine.rbac)
-        centrality = engine.graph.compute_centrality(user, top_k=max(len(entities), 1))
+        auth_docs = engine.store.get_authorized_documents(
+            user, engine.rbac, as_of_date=request.as_of_date
+        )
+        entities = engine.store.get_authorized_entities(
+            user, engine.rbac, as_of_date=request.as_of_date
+        )
+        relations = engine.store.get_authorized_relations(
+            user, engine.rbac, as_of_date=request.as_of_date
+        )
+        centrality = engine.graph.compute_centrality(
+            user, top_k=max(len(entities), 1), as_of_date=request.as_of_date
+        )
         centrality_map = {c.entity.entity_id: (c.degree, c.pagerank) for c in centrality}
 
         return {
             "user_id": user.user_id,
             "clearance": user.clearance.name,
+            "as_of_date": request.as_of_date,
             "authorized_doc_ids": [d.doc_id for d in auth_docs],
             "node_count": len(entities),
             "edge_count": len(relations),
@@ -277,7 +292,12 @@ def create_app(
         """Compute RBAC-filtered blast radius for changing a policy, role, or control."""
         engine = get_engine()
         user = _to_user_context(request.user)
-        report = engine.graph.analyze_impact(user, request.entity_id, max_hops=request.max_hops)
+        report = engine.graph.analyze_impact(
+            user,
+            request.entity_id,
+            max_hops=request.max_hops,
+            as_of_date=request.as_of_date,
+        )
         if report is None:
             raise HTTPException(
                 status_code=404,
@@ -314,6 +334,7 @@ def create_app(
             request.source_entity_id,
             request.target_entity_id,
             max_hops=request.max_hops,
+            as_of_date=request.as_of_date,
         )
         if path is None:
             return {
@@ -451,7 +472,12 @@ def create_app(
         """Decompose compound queries, compute KG entity bridge paths, and rerank via MMR."""
         engine = get_engine()
         user = _to_user_context(request.user)
-        plan = engine.plan_multihop_query(user, request.query, top_k=request.top_k)
+        plan = engine.plan_multihop_query(
+            user,
+            request.query,
+            top_k=request.top_k,
+            as_of_date=request.as_of_date,
+        )
         return {
             "original_query": plan.original_query,
             "decomposed": plan.decomposed,
@@ -477,6 +503,22 @@ def create_app(
                 }
                 for h in plan.reranked_hits
             ],
+        }
+
+    @application.post("/api/v1/graph/analytics")
+    def graph_analytics(request: GraphAnalyticsRequest) -> dict[str, Any]:
+        """Compute Brandes betweenness bottlenecks, clusters, and temporal governance timeline."""
+        engine = get_engine()
+        user = _to_user_context(request.user)
+        topology = engine.compute_graph_topology(
+            user,
+            top_k=request.top_k,
+            as_of_date=request.as_of_date,
+        )
+        timeline = engine.compute_governance_timeline(user)
+        return {
+            "topology": asdict(topology),
+            "timeline": [asdict(s) for s in timeline],
         }
 
     return application

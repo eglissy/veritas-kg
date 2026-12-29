@@ -50,7 +50,7 @@ class TestKnowledgeGraphPhase2(unittest.TestCase):
         self.svc.close()
 
     def test_idempotent_ingestion_and_atomic_update(self) -> None:
-        self.assertEqual(len(self.statuses), 6)
+        self.assertEqual(len(self.statuses), 8)
         self.assertTrue(all(status == "inserted" for status in self.statuses.values()))
 
         # Re-ingesting identical corpus must be a no-op ("unchanged")

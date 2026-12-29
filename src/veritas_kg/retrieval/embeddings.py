@@ -48,6 +48,9 @@ class BilingualQueryExpander:
         (("budget", "unbudgeted"), ("buxhetit", "jashte buxhetit")),
         (("split order", "split-order"), ("ndarje artificiale", "auditimi")),
         (("swift", "wire transfer", "treasury"), ("thesarit", "pagesat nderkombetare")),
+        (("pastrim", "pastrimit", "parave", "dpppp", "cash"), ("aml", "kyc", "fiu albania", "suspicious transaction")),
+        (("aml", "kyc", "money laundering", "pep", "cash"), ("pastrimit", "parave", "dpppp", "ligji nr. 9917", "transaksion")),
+        (("cloud", "dora", "outage", "uptime", "exit"), ("ict", "resilience", "99.95%", "vendor exit")),
     )
 
     def expand(self, query: str) -> str:

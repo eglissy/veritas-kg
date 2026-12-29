@@ -104,14 +104,15 @@ class HybridRetriever:
         query: str,
         *,
         top_k: int | None = None,
+        as_of_date: str | None = None,
     ) -> RetrievalResult:
-        """Execute hybrid retrieval with pre-retrieval RBAC trimming and RRF fusion."""
+        """Execute hybrid retrieval with pre-retrieval RBAC & optional temporal trimming."""
         t0 = time.perf_counter()
         resolved_top_k = top_k if top_k is not None else self.config.top_k
         expanded_query = self.expander.expand(query)
 
-        auth_docs = self.store.get_authorized_documents(user, self.rbac)
-        auth_chunks = self.store.get_authorized_chunks(user, self.rbac)
+        auth_docs = self.store.get_authorized_documents(user, self.rbac, as_of_date=as_of_date)
+        auth_chunks = self.store.get_authorized_chunks(user, self.rbac, as_of_date=as_of_date)
         chunks_by_id = {c.chunk_id: c for c in auth_chunks}
 
         if not auth_chunks or not query.strip() or resolved_top_k <= 0:
@@ -130,7 +131,9 @@ class HybridRetriever:
         pool_k = max(self.config.candidate_pool_k, resolved_top_k)
 
         # Channel 1: Pre-filtered SQLite FTS5 BM25 (original query primary + gentle expansion boost)
-        bm25_hits = self._search_bm25(user, query, expanded_query, top_k=pool_k)
+        bm25_hits = self._search_bm25(
+            user, query, expanded_query, top_k=pool_k, as_of_date=as_of_date
+        )
 
         # Channel 2: Scoped Dense Semantic Vector Search (original 0.75 + expanded 0.25)
         dense_hits = self._search_dense(auth_chunks, query, expanded_query, top_k=pool_k)
@@ -141,6 +144,7 @@ class HybridRetriever:
             query,
             expanded_query,
             top_k=pool_k,
+            as_of_date=as_of_date,
         )
 
         # Reciprocal Rank Fusion (RRF)
@@ -182,12 +186,14 @@ class HybridRetriever:
         expanded_query: str,
         *,
         top_k: int,
+        as_of_date: str | None = None,
     ) -> list[tuple[str, float]]:
         primary = self.store.search_bm25_authorized(
             user,
             self.rbac,
             original_query,
             top_k=top_k,
+            as_of_date=as_of_date,
         )
         if expanded_query == original_query:
             return primary
@@ -201,6 +207,7 @@ class HybridRetriever:
             self.rbac,
             added_terms,
             top_k=top_k,
+            as_of_date=as_of_date,
         )
         blended: dict[str, float] = {cid: score for cid, score in primary}
         for cid, score in secondary:
@@ -264,10 +271,15 @@ class HybridRetriever:
         expanded_query: str,
         *,
         top_k: int,
+        as_of_date: str | None = None,
     ) -> tuple[list[Entity], list[Relation], list[tuple[str, float]], dict[str, set[str]]]:
-        seed_entities = self.graph.resolve_entities_in_text(user, original_query)
+        seed_entities = self.graph.resolve_entities_in_text(
+            user, original_query, as_of_date=as_of_date
+        )
         if not seed_entities and expanded_query != original_query:
-            seed_entities = self.graph.resolve_entities_in_text(user, expanded_query)
+            seed_entities = self.graph.resolve_entities_in_text(
+                user, expanded_query, as_of_date=as_of_date
+            )
         if not seed_entities:
             return [], [], [], {}
 
@@ -275,6 +287,7 @@ class HybridRetriever:
             user,
             [e.entity_id for e in seed_entities],
             max_hops=self.config.graph_max_hops,
+            as_of_date=as_of_date,
         )
         if not subgraph.entities:
             return seed_entities, [], [], {}
@@ -283,6 +296,7 @@ class HybridRetriever:
             user,
             self.rbac,
             [e.entity_id for e in subgraph.entities],
+            as_of_date=as_of_date,
         )
 
         chunk_scores: dict[str, float] = {}

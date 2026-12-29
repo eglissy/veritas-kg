@@ -110,7 +110,7 @@ allowed_departments: [audit]
 
     def test_full_bilingual_corpus_ingests_cleanly(self) -> None:
         results = self.pipeline.ingest_directory(CORPUS_DIR)
-        self.assertEqual(len(results), 6)
+        self.assertEqual(len(results), 8)
 
         languages = {res.document.language for res in results}
         self.assertEqual(languages, {"en", "sq"})

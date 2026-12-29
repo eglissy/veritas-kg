@@ -476,17 +476,28 @@ class SQLiteKnowledgeStore:
         self,
         user: UserContext,
         rbac: RBACPolicyEngine,
+        *,
+        as_of_date: str | None = None,
     ) -> list[Document]:
-        """Return only documents passing RBAC evaluation for `user`."""
-        return rbac.filter_documents(user, self.list_documents())
+        """Return only documents passing RBAC evaluation (and optional effective_date <= as_of_date)."""
+        docs = rbac.filter_documents(user, self.list_documents())
+        if as_of_date and as_of_date.strip():
+            cutoff = as_of_date.strip()
+            docs = [d for d in docs if d.effective_date <= cutoff]
+        return docs
 
     def get_authorized_chunks(
         self,
         user: UserContext,
         rbac: RBACPolicyEngine,
+        *,
+        as_of_date: str | None = None,
     ) -> list[Chunk]:
-        """Return only chunks belonging to RBAC-authorized documents."""
-        auth_docs = {doc.doc_id: doc for doc in self.get_authorized_documents(user, rbac)}
+        """Return only chunks belonging to RBAC-authorized (and temporally effective) documents."""
+        auth_docs = {
+            doc.doc_id: doc
+            for doc in self.get_authorized_documents(user, rbac, as_of_date=as_of_date)
+        }
         if not auth_docs:
             return []
 
@@ -519,12 +530,17 @@ class SQLiteKnowledgeStore:
         self,
         user: UserContext,
         rbac: RBACPolicyEngine,
+        *,
+        as_of_date: str | None = None,
     ) -> dict[str, Entity]:
-        """Return ONLY entities grounded in at least one RBAC-authorized chunk.
+        """Return ONLY entities grounded in at least one RBAC-authorized & effective chunk.
 
-        Guarantees zero metadata leakage for confidential/restricted entities.
+        Guarantees zero metadata leakage for confidential/restricted or future-dated entities.
         """
-        auth_doc_ids = sorted(doc.doc_id for doc in self.get_authorized_documents(user, rbac))
+        auth_doc_ids = sorted(
+            doc.doc_id
+            for doc in self.get_authorized_documents(user, rbac, as_of_date=as_of_date)
+        )
         if not auth_doc_ids:
             return {}
 
@@ -549,7 +565,7 @@ class SQLiteKnowledgeStore:
         authorized: dict[str, Entity] = {}
         for row in rows:
             entity = self._row_to_entity(row)
-            # Enforce strict target-document RBAC for POLICY entities referencing stored docs
+            # Enforce strict target-document RBAC & temporal cutoff for POLICY entities
             if entity.entity_type == EntityType.POLICY:
                 target_doc = str(entity.properties.get("doc_id", "")).upper()
                 if target_doc in stored_doc_ids and target_doc not in auth_doc_set:
@@ -561,13 +577,18 @@ class SQLiteKnowledgeStore:
         self,
         user: UserContext,
         rbac: RBACPolicyEngine,
+        *,
+        as_of_date: str | None = None,
     ) -> list[Relation]:
-        """Return ONLY relations backed by an authorized document and authorized endpoints."""
-        auth_doc_ids = sorted(doc.doc_id for doc in self.get_authorized_documents(user, rbac))
+        """Return ONLY relations backed by an authorized, temporally effective document."""
+        auth_doc_ids = sorted(
+            doc.doc_id
+            for doc in self.get_authorized_documents(user, rbac, as_of_date=as_of_date)
+        )
         if not auth_doc_ids:
             return []
 
-        auth_entities = self.get_authorized_entities(user, rbac)
+        auth_entities = self.get_authorized_entities(user, rbac, as_of_date=as_of_date)
         rows = self._conn.execute(
             f"""
             SELECT * FROM relations
@@ -588,10 +609,15 @@ class SQLiteKnowledgeStore:
         user: UserContext,
         rbac: RBACPolicyEngine,
         entity_ids: Iterable[str],
+        *,
+        as_of_date: str | None = None,
     ) -> dict[str, list[str]]:
-        """Map each requested entity_id to RBAC-authorized chunk_ids mentioning it."""
+        """Map each requested entity_id to RBAC-authorized & effective chunk_ids."""
         target_ids = sorted(set(entity_ids))
-        auth_doc_ids = sorted(doc.doc_id for doc in self.get_authorized_documents(user, rbac))
+        auth_doc_ids = sorted(
+            doc.doc_id
+            for doc in self.get_authorized_documents(user, rbac, as_of_date=as_of_date)
+        )
         if not target_ids or not auth_doc_ids:
             return {}
 
@@ -619,12 +645,13 @@ class SQLiteKnowledgeStore:
         query: str,
         *,
         top_k: int = 10,
+        as_of_date: str | None = None,
     ) -> list[tuple[str, float]]:
-        """Run pre-filtered SQLite FTS5 BM25 search strictly over RBAC-authorized documents.
-
-        Returns list of `(chunk_id, positive_bm25_score)` sorted descending by relevance.
-        """
-        auth_doc_ids = sorted(doc.doc_id for doc in self.get_authorized_documents(user, rbac))
+        """Run pre-filtered SQLite FTS5 BM25 search strictly over RBAC-authorized & effective docs."""
+        auth_doc_ids = sorted(
+            doc.doc_id
+            for doc in self.get_authorized_documents(user, rbac, as_of_date=as_of_date)
+        )
         fts_query = _build_safe_fts_query(query)
         if not auth_doc_ids or not fts_query or top_k <= 0:
             return []

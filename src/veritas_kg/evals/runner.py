@@ -235,7 +235,7 @@ class EvalRunner:
 
     def _evaluate_case(self, case: EvalCase) -> CaseResult:
         user = EVAL_PERSONAS[case.persona_key]
-        resp = self.engine.ask(user, case.query, top_k=self.top_k)
+        resp = self.engine.ask(user, case.query, top_k=self.top_k, as_of_date=case.as_of_date)
 
         retrieved_chunks = [hit.chunk.chunk_id for hit in resp.retrieval.hits]
         retrieved_docs_ordered: list[str] = []

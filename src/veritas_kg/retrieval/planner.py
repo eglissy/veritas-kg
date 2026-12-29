@@ -74,6 +74,7 @@ class MultiHopQueryPlanner:
         query: str,
         *,
         top_k: int = 5,
+        as_of_date: str | None = None,
     ) -> QueryPlanResult:
         """Execute decomposed RBAC retrieval + entity bridge pathfinding + MMR reranking."""
         sub_query_texts = self.decompose(query)
@@ -86,7 +87,9 @@ class MultiHopQueryPlanner:
         seed_groups: list[list[Entity]] = []
 
         for idx, sq in enumerate(execution_queries):
-            res = self.retriever.retrieve(user, sq, top_k=max(top_k, 6))
+            res = self.retriever.retrieve(
+                user, sq, top_k=max(top_k, 6), as_of_date=as_of_date
+            )
             if idx == 0 and not decomposed:
                 sub_plans.append(
                     PlannedSubQuery(
@@ -123,7 +126,13 @@ class MultiHopQueryPlanner:
                     if pair in seen_pairs:
                         continue
                     seen_pairs.add(pair)
-                    path = self.graph.find_shortest_path(user, e1.entity_id, e2.entity_id, max_hops=4)
+                    path = self.graph.find_shortest_path(
+                        user,
+                        e1.entity_id,
+                        e2.entity_id,
+                        max_hops=4,
+                        as_of_date=as_of_date,
+                    )
                     if path is not None and path.length >= 1:
                         bridge_paths.append(path)
                         if len(bridge_paths) >= 3:

@@ -29,9 +29,10 @@ Markdown Policies (EN/SQ)
 1. **Pre-Retrieval RBAC/ABAC (`security/rbac.py`, `storage/sqlite_store.py`)**
    - Enforces tenant isolation, hierarchical clearance (`PUBLIC < INTERNAL < CONFIDENTIAL < RESTRICTED`), explicit-deny precedence over allow grants, and fail-closed checks on unscoped sensitive documents.
    - Filters SQLite FTS5 queries, scoped vector index construction, graph entities (including target-document checks on cross-referenced `POLICY` nodes), and graph edges before scoring.
-2. **Bilingual Knowledge Graph (`graph/extractor.py`, `graph/engine.py`)**
-   - Merges English and Albanian aliases into canonical ontology nodes (e.g., `Chief Financial Officer` + `Drejtori Financiar i Grupit` → `ROLE::cfo`).
-   - Implements bounded BFS k-hop neighborhoods, shortest provenance-backed pathfinding, 2-hop blast-radius impact analysis, and iterative PageRank centrality.
+2. **Bilingual Knowledge Graph & Complex-Network Analytics (`graph/extractor.py`, `graph/engine.py`, `graph/analytics.py`)**
+   - Merges English and Albanian aliases into canonical ontology nodes (e.g., `Chief Financial Officer` + `Drejtori Financiar i Grupit` → `ROLE::cfo`, `EU DORA`, `Ligji Nr. 9917`, `FIU Albania / DPPPP`).
+   - Implements bounded BFS k-hop neighborhoods, shortest provenance-backed pathfinding, 2-hop blast-radius impact analysis, iterative PageRank centrality, **Brandes' $O(VE)$ Betweenness Centrality** (bridge bottleneck detection), and deterministic Label Propagation governance clustering.
+   - Supports **Point-in-Time (`as_of_date`) Temporal Governance**: filters documents, FTS5 BM25, scoped dense vectors, and graph traversals by `effective_date <= as_of_date` for historical compliance audits.
 3. **Hybrid Retrieval & Multi-Hop Planner (`retrieval/hybrid.py`, `retrieval/planner.py`)**
    - Fuses FTS5 BM25, scoped LSA dense vectors, and graph expansion via RRF with per-channel rank attribution.
    - Decomposes compound queries into sub-queries, computes cross-entity KG bridge paths, and reranks candidates with Maximal Marginal Relevance (MMR).
@@ -45,20 +46,19 @@ Markdown Policies (EN/SQ)
 
 ---
 
-## Benchmark Results (32 Bilingual & Adversarial Cases)
+## Benchmark Results (40 Bilingual, Temporal & Adversarial Cases)
 
 Full per-case report: [reports/eval_summary.md](reports/eval_summary.md)
 
 | Metric | Score | CI Gate |
 | :--- | ---: | ---: |
 | Adversarial RBAC Leakage Rate | **0.00%** | `0.00%` |
-| Document Recall@5 | **1.0000** | `>= 0.8500` |
-| Chunk Recall@5 | **1.0000** | — |
-| Mean Reciprocal Rank (MRR) | **0.9048** | `>= 0.7500` |
-| NDCG@5 | **0.9298** | `>= 0.7500` |
-| Expected Fact Hit Rate | **0.9286** | `>= 0.8000` |
+| Document Recall@5 | **0.9872** | `>= 0.8500` |
+| Mean Reciprocal Rank (MRR) | **0.9423** | `>= 0.7500` |
+| NDCG@5 | **0.9520** | `>= 0.7500` |
+| Expected Fact Hit Rate | **0.9038** | `>= 0.8000` |
 | Citation Verification Pass Rate | **100.0%** | `100.0%` |
-| Abstention Accuracy | **100.0%** | `>= 90.0%` |
+| Abstention Accuracy | **97.5%** | `>= 90.0%` |
 | SHA-256 Audit Chain Integrity | **VALID** | `VALID` |
 
 ---
@@ -99,12 +99,13 @@ docker compose up --build
 | `POST /api/v1/documents` | RBAC-filtered document corpus with metadata and version counts |
 | `POST /api/v1/documents/diff` | Clause-level diff, threshold risk delta, and 2-hop blast-radius simulation |
 | `POST /api/v1/ingest` | Atomic runtime Markdown policy ingestion/update |
-| `POST /api/v1/graph/overview` | RBAC-filtered graph nodes, edges, and PageRank centrality |
+| `POST /api/v1/graph/overview` | RBAC-filtered & point-in-time graph nodes, edges, and PageRank |
+| `POST /api/v1/graph/analytics` | Brandes betweenness bottlenecks, clusters, and governance timeline |
 | `POST /api/v1/graph/impact` | 2-hop blast-radius impact analysis for an authorized entity |
 | `POST /api/v1/graph/path` | Shortest provenance-backed explanation path between two entities |
 | `POST /api/v1/compliance/audit` | FX parity drift (ALL/EUR), policy override, and risk coverage audit |
 | `GET /api/v1/audit` | Append-only SHA-256 audit ledger and chain verification |
-| `GET /api/v1/evals/latest` | Latest 32-case bilingual IR & RBAC benchmark report |
+| `GET /api/v1/evals/latest` | Latest 40-case bilingual, temporal & RBAC benchmark report |
 
 ---
 
