@@ -95,3 +95,20 @@ class ComplianceAuditRequest(BaseModel):
     user: UserContextRequest
     fx_eur_to_all: float = Field(default=98.5, gt=10.0, lt=500.0)
     fx_tolerance_pct: float = Field(default=1.0, ge=0.0, le=50.0)
+
+
+class UploadDocumentRequest(BaseModel):
+    """Base64-encoded multi-format document upload (.md, .json, .txt, .pdf)."""
+
+    filename: str = Field(..., min_length=3, examples=["POL-ADD-009.pdf"])
+    content_base64: str = Field(..., min_length=4)
+    metadata_overrides: dict[str, object] | None = None
+
+
+class AuditExportRequest(BaseModel):
+    """Request a cryptographically sealed RBAC-scoped compliance audit bundle or dossier."""
+
+    user: UserContextRequest
+    format: str = Field(default="json", pattern="^(json|markdown)$")
+    fx_eur_to_all: float = Field(default=98.5, gt=10.0, lt=500.0)
+    as_of_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")

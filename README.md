@@ -40,9 +40,10 @@ Markdown Policies (EN/SQ)
    - Defaults to a zero-hallucination deterministic extractive synthesizer, with an optional OpenAI-compatible LLM adapter.
    - Verifies every cited chunk ID, monetary/SLA/ratio quantity, and policy code against authorized context; blocks unverified output fail-closed and abstains without leaking document existence.
    - Writes every query to an append-only SQLite SHA-256 hash chain (`prev_hash → entry_hash`) with `verify_chain_integrity()`.
-5. **Policy Change-Impact Simulator & Compliance Conflict Auditor (`ingestion/diff.py`, `graph/conflicts.py`)**
-   - Preserves immutable `document_versions` snapshots, computes clause-level unified diffs and percentage threshold deltas (`HIGH` risk when relaxing ceilings or lengthening escalation SLAs), and pairs them with 2-hop graph blast radius.
-   - Programmatically audits authorized policies for ALL ↔ EUR FX parity drift (configurable ALL/EUR rate), active `SUPERSEDES` overrides, and unmitigated `RISK` control gaps.
+5. **Policy Change-Impact Simulator, Multi-Format Loader & Compliance Auditor (`ingestion/diff.py`, `ingestion/loaders.py`, `graph/conflicts.py`, `audit/exporter.py`)**
+   - Supports `.md`, `.json`, `.txt`, and binary `.pdf` ingestion (with pure-Python FlateDecode/BT fallback when `pypdf` is absent) and immutable `document_versions` snapshots.
+   - Computes clause-level unified diffs, percentage threshold deltas (`HIGH` risk when relaxing ceilings or lengthening escalation SLAs), and 2-hop graph blast radius prior to commit.
+   - Programmatically audits authorized policies for ALL ↔ EUR FX parity drift (configurable ALL/EUR rate), active `SUPERSEDES` overrides, and unmitigated `RISK` control gaps, and exports SHA-256-sealed JSON/Markdown compliance dossiers.
 
 ---
 
@@ -66,15 +67,18 @@ Full per-case report: [reports/eval_summary.md](reports/eval_summary.md)
 ## Running Locally
 
 ```powershell
-# 1. Run full unit, graph, retrieval, RAG, eval, and ASGI API test suite
+# 1. Run full unit, graph, retrieval, RAG, temporal, multi-format, eval, and API suite
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 
-# 2. Run the 32-case bilingual RAG & adversarial RBAC security benchmark
-python -m veritas_kg.evals --save-reports
+# 2. Run the 40-case bilingual, temporal & adversarial RBAC security benchmark
+python -m veritas_kg eval --save-reports
 
-# 3. Start the FastAPI server and interactive console on port 8001
-python -m uvicorn veritas_kg.api.app:app --host 127.0.0.1 --port 8001
+# 3. Export a SHA-256-sealed executive audit dossier (Markdown or JSON)
+python -m veritas_kg export-audit --persona internal_auditor --output reports/audit_dossier.md
+
+# 4. Start the FastAPI server and interactive Swiss console on port 8001
+python -m veritas_kg serve --port 8001
 ```
 
 Open `http://127.0.0.1:8001` for the console UI or `http://127.0.0.1:8001/docs` for OpenAPI docs.
@@ -99,12 +103,14 @@ docker compose up --build
 | `POST /api/v1/documents` | RBAC-filtered document corpus with metadata and version counts |
 | `POST /api/v1/documents/diff` | Clause-level diff, threshold risk delta, and 2-hop blast-radius simulation |
 | `POST /api/v1/ingest` | Atomic runtime Markdown policy ingestion/update |
+| `POST /api/v1/ingest/upload` | Multi-format upload ingestion (`.md`, `.json`, `.txt`, `.pdf`) |
 | `POST /api/v1/graph/overview` | RBAC-filtered & point-in-time graph nodes, edges, and PageRank |
 | `POST /api/v1/graph/analytics` | Brandes betweenness bottlenecks, clusters, and governance timeline |
 | `POST /api/v1/graph/impact` | 2-hop blast-radius impact analysis for an authorized entity |
 | `POST /api/v1/graph/path` | Shortest provenance-backed explanation path between two entities |
 | `POST /api/v1/compliance/audit` | FX parity drift (ALL/EUR), policy override, and risk coverage audit |
 | `GET /api/v1/audit` | Append-only SHA-256 audit ledger and chain verification |
+| `POST /api/v1/audit/export` | Export SHA-256-sealed compliance bundle (JSON) or executive dossier (MD) |
 | `GET /api/v1/evals/latest` | Latest 40-case bilingual, temporal & RBAC benchmark report |
 
 ---

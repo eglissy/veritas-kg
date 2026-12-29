@@ -1,3 +1,3 @@
 """Veritas-KG: Enterprise Knowledge Graph & Hybrid RAG Platform."""
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"

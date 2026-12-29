@@ -929,7 +929,14 @@
       <header class="page-header">
         <div>
           <h1 id="h1-diff">Authorized Policy Corpus &amp; Change-Impact Simulator</h1>
-          <p>Inspect authorized documents, simulate quantitative threshold changes and 2-hop graph blast radius before committing a new version snapshot.</p>
+          <p>Inspect authorized documents, upload new `.md`, `.json`, `.txt`, or `.pdf` policies, and simulate quantitative threshold changes with 2-hop graph blast radius.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label for="uploadFileInput" class="btn btn-sm" style="cursor:pointer;">
+            <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>Upload MD / JSON / TXT / PDF</span>
+          </label>
+          <input type="file" id="uploadFileInput" accept=".md,.markdown,.json,.txt,.pdf" class="sr-only" />
         </div>
       </header>
 
@@ -993,10 +1000,14 @@
     <section class="view" id="view-audit" aria-labelledby="h1-audit">
       <header class="page-header">
         <div>
-          <h1 id="h1-audit">Compliance Audit Ledger &amp; 32-Case Benchmark Matrix</h1>
+          <h1 id="h1-audit">Compliance Audit Ledger &amp; 40-Case Benchmark Matrix</h1>
           <p>Append-only SHA-256 hash-chained query ledger paired with quantitative IR and adversarial zero-leakage evaluation gates.</p>
         </div>
-        <div id="ledgerChainBadge"></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div id="ledgerChainBadge"></div>
+          <button type="button" class="btn btn-sm" id="exportJsonBtn">Export Sealed JSON</button>
+          <button type="button" class="btn btn-primary btn-sm" id="exportMdBtn">Export Audit Dossier (.md)</button>
+        </div>
       </header>
 
       <div class="kpi-grid" id="evalKpiStrip"></div>
@@ -1729,7 +1740,63 @@
       document.getElementById("commitFeedback").textContent =
         `Committed (${res.status}). Graph now holds ${res.stats.entities} entities & ${res.stats.relations} relations.`;
       announce(`Policy ${activeDocObj.doc_id} re-indexed with status ${res.status}.`);
-      await Promise.all([loadAuthorizedDocs(), loadGraph(), loadComplianceAudit(), loadHealth()]);
+      await Promise.all([loadAuthorizedDocs(), loadGraph(), loadGraphAnalytics(true), loadComplianceAudit(), loadHealth()]);
+    }
+
+    async function handleFileUpload(evt) {
+      const file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      const fb = document.getElementById("commitFeedback");
+      fb.textContent = `Uploading and indexing ${file.name}...`;
+      try {
+        const buf = await file.arrayBuffer();
+        let binary = "";
+        const bytes = new Uint8Array(buf);
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        const b64 = btoa(binary);
+        const res = await api("/api/v1/ingest/upload", {
+          filename: file.name,
+          content_base64: b64,
+          metadata_overrides: {
+            owner_department: activePersona.department,
+            allowed_departments: [activePersona.department, "audit", "executive"],
+            clearance: activePersona.clearance
+          }
+        });
+        fb.textContent = `Uploaded ${res.filename} (${res.status}). Store now has ${res.stats.documents} docs & ${res.stats.entities} entities.`;
+        announce(`Uploaded ${res.filename} successfully.`);
+        await Promise.all([loadAuthorizedDocs(), loadGraph(), loadGraphAnalytics(true), loadComplianceAudit(), loadHealth()]);
+      } catch (err) {
+        fb.textContent = `Upload failed: ${err.message}`;
+      } finally {
+        evt.target.value = "";
+      }
+    }
+
+    async function downloadAuditExport(fmt) {
+      const fx = parseFloat(document.getElementById("fxInput").value) || 98.5;
+      const res = await fetch("/api/v1/audit/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user: userPayload(),
+          format: fmt,
+          fx_eur_to_all: fx,
+          as_of_date: activeAsOfDate()
+        })
+      });
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fmt === "markdown"
+        ? `veritas_audit_${activePersona.key}.md`
+        : `veritas_audit_${activePersona.key}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      announce(`Downloaded signed ${fmt} compliance audit dossier.`);
     }
 
     /* ---------------- VIEW 4: COMPLIANCE & FX AUDITOR ---------------- */
@@ -1849,8 +1916,11 @@
     document.getElementById("simulateDiffBtn").onclick = runDiffSimulation;
     document.getElementById("sampleRelaxBtn").onclick = loadSampleThresholdEdit;
     document.getElementById("commitDocBtn").onclick = commitEditedPolicy;
+    document.getElementById("uploadFileInput").onchange = handleFileUpload;
     document.getElementById("runAuditScanBtn").onclick = loadComplianceAudit;
     document.getElementById("refreshAuditBtn").onclick = loadAuditLedger;
+    document.getElementById("exportJsonBtn").onclick = () => downloadAuditExport("json");
+    document.getElementById("exportMdBtn").onclick = () => downloadAuditExport("markdown");
 
     Promise.all([loadHealth(), loadPersonas(), loadAuditLedger(), loadEvals()]);
   </script>

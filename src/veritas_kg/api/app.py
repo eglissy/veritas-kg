@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import atexit
+import base64
+import binascii
 import json
 from contextlib import asynccontextmanager
 from dataclasses import asdict
@@ -10,10 +12,11 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from veritas_kg import __version__
 from veritas_kg.api.schemas import (
+    AuditExportRequest,
     ComplianceAuditRequest,
     DocumentListRequest,
     GraphAnalyticsRequest,
@@ -23,6 +26,7 @@ from veritas_kg.api.schemas import (
     PolicyDiffRequest,
     QueryRequest,
     ShortestPathRequest,
+    UploadDocumentRequest,
     UserContextRequest,
 )
 from veritas_kg.config import PROJECT_ROOT, Settings
@@ -520,6 +524,51 @@ def create_app(
             "topology": asdict(topology),
             "timeline": [asdict(s) for s in timeline],
         }
+
+    @application.post("/api/v1/ingest/upload")
+    def upload_document(request: UploadDocumentRequest) -> dict[str, Any]:
+        """Ingest a base64-encoded `.md`, `.json`, `.txt`, or `.pdf` policy document."""
+        engine = get_engine()
+        try:
+            raw_bytes = base64.b64decode(request.content_base64, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid base64 payload: {exc}") from exc
+
+        try:
+            status = engine.ingest_bytes(
+                filename=request.filename,
+                raw_bytes=raw_bytes,
+                metadata_overrides=request.metadata_overrides,
+            )
+        except (DocumentParseError, ValueError, UnicodeDecodeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        return {
+            "status": status,
+            "filename": request.filename,
+            "stats": engine.store.get_stats(),
+        }
+
+    @application.post("/api/v1/audit/export")
+    def export_audit_bundle(request: AuditExportRequest) -> Any:
+        """Export an RBAC-scoped, SHA-256-sealed compliance audit bundle (JSON or Markdown)."""
+        engine = get_engine()
+        user = _to_user_context(request.user)
+        bundle = engine.export_audit_bundle(
+            user,
+            fx_eur_to_all=request.fx_eur_to_all,
+            as_of_date=request.as_of_date,
+        )
+        if request.format == "markdown":
+            md = engine.exporter.render_markdown_dossier(bundle)
+            return PlainTextResponse(
+                content=md,
+                media_type="text/markdown; charset=utf-8",
+                headers={
+                    "Content-Disposition": f'attachment; filename="veritas_audit_{user.user_id}.md"'
+                },
+            )
+        return bundle
 
     return application
 

@@ -6,6 +6,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from veritas_kg.audit.exporter import AuditBundleExporter
 from veritas_kg.audit.logger import AuditEntry, ComplianceAuditLogger
 from veritas_kg.domain.models import UserContext
 from veritas_kg.graph.analytics import (
@@ -17,6 +18,7 @@ from veritas_kg.graph.conflicts import ComplianceAuditReport, ComplianceConflict
 from veritas_kg.graph.engine import KnowledgeGraphService
 from veritas_kg.graph.extractor import KnowledgeExtractor
 from veritas_kg.ingestion.diff import PolicyChangeSimulation, PolicyDiffEngine
+from veritas_kg.ingestion.loaders import MultiFormatDocumentLoader
 from veritas_kg.ingestion.parser import DocumentIngestionPipeline
 from veritas_kg.rag.synthesizer import (
     AnswerSynthesizer,
@@ -93,6 +95,8 @@ class VeritasEngine:
         )
         self.conflict_auditor = ComplianceConflictAuditor(self.store, self.graph, self.rbac)
         self.analytics = GraphAnalyticsEngine(self.store, self.rbac)
+        self.loader = MultiFormatDocumentLoader()
+        self.exporter = AuditBundleExporter()
         self.synthesizer: AnswerSynthesizer = synthesizer or DeterministicGroundedSynthesizer()
         self.verifier = verifier or ClaimVerifier()
         self.audit = ComplianceAuditLogger(self.store)
@@ -121,6 +125,21 @@ class VeritasEngine:
         status = self.kg_service.ingest_text(raw_content, source_path=source_path)
         self.retriever.clear_cache()
         return status
+
+    def ingest_bytes(
+        self,
+        *,
+        filename: str,
+        raw_bytes: bytes,
+        metadata_overrides: dict[str, object] | None = None,
+    ) -> str:
+        """Ingest `.md`, `.json`, `.txt`, or `.pdf` bytes into SQLite + FTS5 + KG."""
+        canonical_md = self.loader.to_canonical_markdown(
+            filename=filename,
+            raw_bytes=raw_bytes,
+            metadata_overrides=metadata_overrides,
+        )
+        return self.ingest_text(canonical_md, source_path=filename)
 
     def ask(
         self,
@@ -261,3 +280,19 @@ class VeritasEngine:
 
     def compute_governance_timeline(self, user: UserContext) -> list[TimelineSnapshot]:
         return self.analytics.compute_timeline(user)
+
+    def export_audit_bundle(
+        self,
+        user: UserContext,
+        *,
+        fx_eur_to_all: float = 98.5,
+        as_of_date: str | None = None,
+        audit_limit: int = 50,
+    ) -> dict[str, object]:
+        return self.exporter.build_signed_bundle(
+            self,
+            user,
+            fx_eur_to_all=fx_eur_to_all,
+            as_of_date=as_of_date,
+            audit_limit=audit_limit,
+        )

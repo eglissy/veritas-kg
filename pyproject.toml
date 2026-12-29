@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "veritas-kg"
-version = "0.1.0"
+version = "1.0.0"
 description = "Enterprise Knowledge Graph & Hybrid RAG Platform with Pre-Retrieval RBAC, Citation Verification, and Automated Evals"
 readme = "README.md"
 requires-python = ">=3.11"
