@@ -4,619 +4,898 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Veritas-KG · Policy Graph &amp; Compliance Audit Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    /* Veritas-KG Semantic Design Tokens (ui-ux-pro-max: Minimalism & Swiss Style, Density 8/10) */
     :root {
-      --paper: #f6f5f1;
-      --surface: #ffffff;
-      --surface-tint: #fbfaf7;
-      --rule: #dfddd6;
-      --rule-strong: #c8c5bc;
-      --ink: #161614;
-      --ink-secondary: #54524c;
-      --ink-muted: #7c7970;
-      --navy: #1d3557;
-      --navy-hover: #152843;
-      --navy-soft: #edf2f7;
-      --ok-ink: #166534;
-      --ok-bg: #ecfdf5;
-      --ok-rule: #bbf7d0;
-      --warn-ink: #92400e;
-      --warn-bg: #fffbeb;
-      --warn-rule: #fde68a;
-      --crit-ink: #991b1b;
-      --crit-bg: #fef2f2;
-      --crit-rule: #fecaca;
-      --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
-      --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-      --mono: "Cascadia Mono", "JetBrains Mono", Consolas, "Courier New", monospace;
+      --color-primary: #1E3A5F;
+      --color-primary-hover: #152C49;
+      --color-on-primary: #FFFFFF;
+      --color-secondary: #2563EB;
+      --color-accent: #16A34A;
+      --color-accent-ink: #15803D;
+      --color-accent-bg: #F0FDF4;
+      --color-accent-border: #BBF7D0;
+
+      --color-background: #F8FAFC;
+      --color-foreground: #0F172A;
+      --color-card: #FFFFFF;
+      --color-surface-subtle: #F1F5F9;
+      --color-muted: #E9EEF5;
+      --color-muted-foreground: #475569;
+      --color-border: #CBD5E1;
+      --color-border-subtle: #E2E8F0;
+
+      --color-warning: #B45309;
+      --color-warning-bg: #FFFBEB;
+      --color-warning-border: #FDE68A;
+
+      --color-destructive: #B91C1C;
+      --color-destructive-bg: #FEF2F2;
+      --color-destructive-border: #FECACA;
+      --color-on-destructive: #FFFFFF;
+
+      --color-ring: #1E3A5F;
+
+      --font-heading: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-body: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+
+      --space-xs: 2px;
+      --space-sm: 4px;
+      --space-md: 8px;
+      --space-lg: 12px;
+      --space-xl: 16px;
+      --space-2xl: 24px;
+      --space-3xl: 32px;
+
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --duration-fast: 150ms;
+      --duration-base: 220ms;
+      --ease-standard: cubic-bezier(0.2, 0, 0, 1);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-padding-top: var(--space-2xl); }
     body {
-      font-family: var(--sans);
-      background: var(--paper);
-      color: var(--ink);
+      font-family: var(--font-body);
+      background: var(--color-background);
+      color: var(--color-foreground);
       font-size: 14px;
-      line-height: 1.5;
+      line-height: 1.55;
       display: grid;
-      grid-template-columns: 268px 1fr;
-      min-height: 100vh;
+      grid-template-columns: 264px minmax(0, 1fr);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Left Institutional Rail */
+    /* Skip Link (WCAG 2.4.1) */
+    .skip-link {
+      position: absolute;
+      top: -48px;
+      left: var(--space-xl);
+      z-index: 1000;
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      padding: var(--space-md) var(--space-xl);
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .skip-link:focus { top: var(--space-md); }
+
+    /* Universal Visible Keyboard Focus (WCAG 2.2 AA) */
+    :focus-visible {
+      outline: 2px solid var(--color-ring);
+      outline-offset: 2px;
+    }
+
+    /* Visually Hidden Screen Reader Helper */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Consistent 1.5px Outline SVG Icon System */
+    .icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vertical-align: middle;
+    }
+    .icon-sm { width: 14px; height: 14px; }
+
+    /* App Shell Left Sidebar */
     aside.rail {
-      background: var(--surface);
-      border-right: 1px solid var(--rule);
+      background: var(--color-card);
+      border-right: 1px solid var(--color-border);
       display: flex;
       flex-direction: column;
-      padding: 22px 18px;
+      padding: var(--space-xl) var(--space-xl);
       position: sticky;
       top: 0;
-      height: 100vh;
+      height: 100dvh;
       overflow-y: auto;
     }
-    .wordmark {
-      padding-bottom: 16px;
-      border-bottom: 2px solid var(--ink);
-      margin-bottom: 18px;
+    .brand-lockup {
+      padding-bottom: var(--space-lg);
+      border-bottom: 2px solid var(--color-primary);
+      margin-bottom: var(--space-xl);
     }
-    .wordmark-title {
-      font-family: var(--serif);
-      font-size: 1.28rem;
-      letter-spacing: 0.08em;
+    .brand-name {
+      font-family: var(--font-heading);
+      font-size: 16px;
       font-weight: 700;
-      color: var(--ink);
+      letter-spacing: 0.08em;
+      color: var(--color-foreground);
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
     }
-    .wordmark-sub {
+    .brand-tag {
       font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
-      color: var(--ink-muted);
-      margin-top: 2px;
+      font-weight: 500;
+      color: var(--color-muted-foreground);
+      margin-top: var(--space-xs);
+      letter-spacing: 0.02em;
     }
 
-    .rail-section-label {
-      font-size: 10.5px;
+    .rail-heading {
+      font-size: 11px;
+      font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.09em;
-      color: var(--ink-muted);
-      font-weight: 600;
-      margin-bottom: 8px;
+      letter-spacing: 0.07em;
+      color: var(--color-muted-foreground);
+      margin-bottom: var(--space-md);
+      display: block;
     }
-    .principal-box {
-      background: var(--surface-tint);
-      border: 1px solid var(--rule);
-      border-radius: 4px;
-      padding: 10px 11px;
-      margin-bottom: 20px;
+    .principal-card {
+      background: var(--color-surface-subtle);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-xl);
     }
-    .principal-box select {
+    .principal-card select {
       width: 100%;
-      font-family: var(--sans);
-      font-size: 13px;
       font-weight: 600;
-      color: var(--ink);
-      background: var(--surface);
-      border: 1px solid var(--rule-strong);
-      border-radius: 3px;
-      padding: 6px 8px;
-      margin-bottom: 10px;
-      cursor: pointer;
+      margin-bottom: var(--space-md);
     }
     .principal-meta {
       display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 3px 10px;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-sm) var(--space-md);
+      font-family: var(--font-mono);
       font-size: 11.5px;
-      font-family: var(--mono);
       font-variant-numeric: tabular-nums;
     }
-    .principal-meta dt { color: var(--ink-muted); }
-    .principal-meta dd { color: var(--ink); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .principal-meta dt { color: var(--color-muted-foreground); }
+    .principal-meta dd {
+      color: var(--color-foreground);
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
 
-    nav.rail-nav { display: flex; flex-direction: column; gap: 2px; margin-bottom: auto; }
-    .nav-item {
-      text-align: left;
+    nav.rail-nav {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-bottom: auto;
+    }
+    .nav-btn {
+      width: 100%;
+      min-height: 38px;
       background: transparent;
       border: 1px solid transparent;
-      border-left: 2px solid transparent;
-      color: var(--ink-secondary);
-      padding: 8px 10px;
+      border-left: 3px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: var(--space-md) var(--space-lg);
+      color: var(--color-muted-foreground);
+      font-family: var(--font-body);
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
+      touch-action: manipulation;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      border-radius: 3px;
-      transition: background 0.12s ease, color 0.12s ease;
+      justify-content: space-between;
+      gap: var(--space-md);
+      transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
     }
-    .nav-item:hover { background: var(--surface-tint); color: var(--ink); }
-    .nav-item.active {
-      background: var(--navy-soft);
-      color: var(--navy);
-      border-left-color: var(--navy);
+    .nav-btn-left { display: inline-flex; align-items: center; gap: var(--space-md); min-width: 0; }
+    .nav-btn:hover { background: var(--color-surface-subtle); color: var(--color-foreground); }
+    .nav-btn[aria-current="page"] {
+      background: var(--color-muted);
+      color: var(--color-primary);
+      border-left-color: var(--color-primary);
       font-weight: 600;
     }
-    .nav-count {
-      font-family: var(--mono);
+    .nav-pill {
+      font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      color: var(--color-muted-foreground);
+      background: var(--color-card);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 1px 6px;
     }
 
     .rail-footer {
-      margin-top: 20px;
-      padding-top: 14px;
-      border-top: 1px solid var(--rule);
-      font-family: var(--mono);
+      margin-top: var(--space-xl);
+      padding-top: var(--space-lg);
+      border-top: 1px solid var(--color-border-subtle);
+      font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--ink-muted);
-      line-height: 1.65;
+      color: var(--color-muted-foreground);
+      line-height: 1.6;
     }
-    .status-line { display: flex; align-items: center; gap: 6px; color: var(--ink-secondary); font-weight: 600; }
-    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok-ink); display: inline-block; }
-    .status-dot.bad { background: var(--crit-ink); }
+    .health-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 600;
+      color: var(--color-accent-ink);
+    }
+    .health-row.fault { color: var(--color-destructive); }
 
-    /* Main Content Stage */
+    /* Main Workspace Stage */
     main.stage {
-      padding: 26px 34px 56px;
-      max-width: 1340px;
+      padding: var(--space-2xl) var(--space-3xl) var(--space-3xl);
+      max-width: 1360px;
       width: 100%;
+      min-width: 0;
     }
     .view { display: none; }
     .view.active { display: block; }
 
-    .view-header {
-      border-bottom: 1px solid var(--rule);
-      padding-bottom: 14px;
-      margin-bottom: 22px;
+    .page-header {
+      border-bottom: 1px solid var(--color-border);
+      padding-bottom: var(--space-xl);
+      margin-bottom: var(--space-2xl);
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: var(--space-lg);
     }
-    .view-header h1 {
-      font-family: var(--serif);
-      font-size: 1.55rem;
+    .page-header h1 {
+      font-family: var(--font-heading);
+      font-size: 22px;
       font-weight: 700;
-      color: var(--ink);
-      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: var(--color-foreground);
+      letter-spacing: -0.015em;
+      text-wrap: balance;
     }
-    .view-header p {
-      color: var(--ink-secondary);
-      font-size: 13px;
-      margin-top: 2px;
+    .page-header p {
+      font-size: 13.5px;
+      color: var(--color-muted-foreground);
+      margin-top: var(--space-sm);
+      max-width: 72ch;
     }
 
-    /* Structural Panels */
+    /* Structural Swiss Panels */
     .panel {
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: 4px;
-      padding: 18px 20px;
-      margin-bottom: 18px;
-      box-shadow: 0 1px 2px rgba(22, 22, 20, 0.025);
+      background: var(--color-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-xl);
+      margin-bottom: var(--space-xl);
     }
-    .panel-title {
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--ink-secondary);
-      margin-bottom: 12px;
+    .panel-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--rule);
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      padding-bottom: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      border-bottom: 1px solid var(--color-border-subtle);
     }
-    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
-    .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
-    @media (max-width: 1040px) {
-      body { grid-template-columns: 1fr; }
-      aside.rail { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--rule); }
-      .grid-2, .grid-equal { grid-template-columns: 1fr; }
+    .panel-header h2 {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--color-foreground);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-md);
     }
+    .grid-asymmetric { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
+    .grid-equal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
 
     /* Form Controls */
-    .input-row { display: flex; gap: 10px; align-items: stretch; }
-    input[type="text"], input[type="number"], select, textarea {
-      font-family: var(--sans);
-      font-size: 13.5px;
-      color: var(--ink);
-      background: var(--surface);
-      border: 1px solid var(--rule-strong);
-      border-radius: 3px;
-      padding: 9px 11px;
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-foreground);
+      margin-bottom: var(--space-sm);
     }
-    input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--navy);
-      box-shadow: 0 0 0 2px rgba(29, 53, 87, 0.12);
+    .field-hint {
+      font-size: 12px;
+      color: var(--color-muted-foreground);
+      margin-top: var(--space-sm);
+    }
+    .field-error {
+      font-size: 12px;
+      color: var(--color-destructive);
+      font-weight: 500;
+      margin-top: var(--space-sm);
+      display: none;
+    }
+    .field-error.visible { display: block; }
+
+    .input-row { display: flex; gap: var(--space-md); align-items: stretch; flex-wrap: wrap; }
+    input[type="text"], input[type="number"], select, textarea {
+      font-family: var(--font-body);
+      font-size: 14px;
+      color: var(--color-foreground);
+      background: var(--color-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      padding: var(--space-md) var(--space-lg);
+      min-height: 38px;
+      transition: border-color var(--duration-fast) var(--ease-standard);
+    }
+    input[type="text"] { flex: 1; min-width: 220px; }
+    input[type="text"]:hover, input[type="number"]:hover, select:hover, textarea:hover {
+      border-color: var(--color-muted-foreground);
     }
     textarea.code-editor {
       width: 100%;
-      min-height: 300px;
-      font-family: var(--mono);
+      min-height: 320px;
+      font-family: var(--font-mono);
       font-size: 12px;
       line-height: 1.55;
-      background: var(--surface-tint);
+      background: var(--color-surface-subtle);
       resize: vertical;
     }
+
     button.btn {
-      font-family: var(--sans);
+      font-family: var(--font-body);
       font-size: 13px;
       font-weight: 600;
-      padding: 9px 16px;
-      border-radius: 3px;
-      border: 1px solid var(--rule-strong);
-      background: var(--surface);
-      color: var(--ink);
+      min-height: 38px;
+      padding: var(--space-md) var(--space-xl);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border);
+      background: var(--color-card);
+      color: var(--color-foreground);
       cursor: pointer;
+      touch-action: manipulation;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      white-space: nowrap;
+      transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard);
+    }
+    button.btn:hover:not(:disabled) {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-muted-foreground);
+    }
+    button.btn:active:not(:disabled) { opacity: 0.85; }
+    button.btn-primary {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: var(--color-on-primary);
+    }
+    button.btn-primary:hover:not(:disabled) {
+      background: var(--color-primary-hover);
+      border-color: var(--color-primary-hover);
+    }
+    button.btn-sm { min-height: 32px; padding: var(--space-sm) var(--space-lg); font-size: 12px; }
+    button.btn-icon { min-width: 34px; min-height: 34px; padding: var(--space-sm); }
+    button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Sample Query Chips */
+    .chip-group { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-lg); }
+    .chip {
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      min-height: 30px;
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border);
+      background: var(--color-surface-subtle);
+      color: var(--color-primary);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+    }
+    .chip:hover { background: var(--color-muted); border-color: var(--color-primary); }
+
+    /* Semantic Status Badges (Icon + Label + Token — Never Color Alone) */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border);
+      background: var(--color-surface-subtle);
+      color: var(--color-muted-foreground);
       white-space: nowrap;
     }
-    button.btn:hover { background: var(--surface-tint); border-color: var(--ink-secondary); }
-    button.btn-primary {
-      background: var(--navy);
-      border-color: var(--navy);
-      color: #ffffff;
-    }
-    button.btn-primary:hover { background: var(--navy-hover); border-color: var(--navy-hover); }
-    button.btn:disabled { opacity: 0.55; cursor: wait; }
+    .badge-ok { color: var(--color-accent-ink); background: var(--color-accent-bg); border-color: var(--color-accent-border); }
+    .badge-warn { color: var(--color-warning); background: var(--color-warning-bg); border-color: var(--color-warning-border); }
+    .badge-crit { color: var(--color-destructive); background: var(--color-destructive-bg); border-color: var(--color-destructive-border); }
+    .badge-navy { color: var(--color-primary); background: var(--color-muted); border-color: var(--color-border); }
 
-    .sample-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-    .sample-link {
-      font-size: 11.5px;
-      color: var(--navy);
-      background: var(--surface-tint);
-      border: 1px solid var(--rule);
-      border-radius: 3px;
-      padding: 3px 9px;
-      cursor: pointer;
-    }
-    .sample-link:hover { border-color: var(--navy); background: var(--navy-soft); }
-
-    /* Tags & Status */
-    .tag {
-      display: inline-block;
-      font-family: var(--mono);
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 2px;
-      border: 1px solid var(--rule);
-      background: var(--surface-tint);
-      color: var(--ink-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-    .tag-ok { color: var(--ok-ink); background: var(--ok-bg); border-color: var(--ok-rule); }
-    .tag-warn { color: var(--warn-ink); background: var(--warn-bg); border-color: var(--warn-rule); }
-    .tag-crit { color: var(--crit-ink); background: var(--crit-bg); border-color: var(--crit-rule); }
-    .tag-navy { color: var(--navy); background: var(--navy-soft); border-color: #cbd5e1; }
-
-    /* Editorial Prose & Code */
-    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-    .answer-prose {
+    /* Prose & Citations */
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .answer-box {
       font-size: 14px;
       line-height: 1.65;
-      color: var(--ink);
+      color: var(--color-foreground);
       white-space: pre-wrap;
-      padding: 14px 16px;
-      background: var(--surface-tint);
-      border-left: 3px solid var(--navy);
-      border-top: 1px solid var(--rule);
-      border-right: 1px solid var(--rule);
-      border-bottom: 1px solid var(--rule);
+      overflow-wrap: anywhere;
+      max-width: 74ch;
+      padding: var(--space-xl);
+      background: var(--color-surface-subtle);
+      border: 1px solid var(--color-border-subtle);
+      border-left: 3px solid var(--color-primary);
+      border-radius: var(--radius-sm);
     }
-    .alert-strip {
-      margin-top: 12px;
-      padding: 10px 12px;
-      background: var(--warn-bg);
-      border: 1px solid var(--warn-rule);
-      border-left: 3px solid var(--warn-ink);
-      color: var(--warn-ink);
-      font-family: var(--mono);
+    .alert-banner {
+      margin-top: var(--space-lg);
+      padding: var(--space-lg);
+      background: var(--color-warning-bg);
+      border: 1px solid var(--color-warning-border);
+      border-left: 3px solid var(--color-warning);
+      border-radius: var(--radius-sm);
+      color: var(--color-warning);
+      font-family: var(--font-mono);
       font-size: 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
     }
-    .cite-card {
-      padding: 10px 12px;
-      border: 1px solid var(--rule);
-      background: var(--surface-tint);
-      margin-bottom: 8px;
-      border-radius: 3px;
+    .cite-item {
+      padding: var(--space-lg);
+      border: 1px solid var(--color-border-subtle);
+      background: var(--color-surface-subtle);
+      border-radius: var(--radius-sm);
+      margin-bottom: var(--space-md);
     }
-    .cite-head {
+    .cite-meta {
       display: flex;
       justify-content: space-between;
-      gap: 8px;
-      font-family: var(--mono);
+      align-items: center;
+      gap: var(--space-md);
+      font-family: var(--font-mono);
       font-size: 11.5px;
-      color: var(--navy);
-      margin-bottom: 4px;
+      color: var(--color-primary);
+      margin-bottom: var(--space-sm);
     }
-    .cite-body { font-size: 12.5px; color: var(--ink-secondary); }
+    .cite-section { font-size: 11.5px; color: var(--color-muted-foreground); margin-bottom: var(--space-sm); }
+    .cite-text { font-size: 13px; color: var(--color-foreground); overflow-wrap: anywhere; }
 
-    /* Data Tables */
+    /* High-Density Swiss Tables */
+    .table-wrap { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td {
-      padding: 8px 9px;
+      padding: var(--space-md) var(--space-lg);
       text-align: left;
-      border-bottom: 1px solid var(--rule);
+      border-bottom: 1px solid var(--color-border-subtle);
       vertical-align: top;
     }
     th {
-      font-size: 10.5px;
+      font-size: 11px;
+      font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--ink-muted);
-      font-weight: 700;
-      background: var(--surface-tint);
+      letter-spacing: 0.05em;
+      color: var(--color-muted-foreground);
+      background: var(--color-surface-subtle);
+      white-space: nowrap;
     }
-    tr.clickable:hover { background: var(--navy-soft); cursor: pointer; }
+    .row-action-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-primary);
+      text-align: left;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      transition: text-decoration-color var(--duration-fast) var(--ease-standard);
+    }
+    .row-action-btn:hover { text-decoration-color: var(--color-primary); }
 
     /* KPI Strip */
-    .kpi-strip {
+    .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: var(--space-lg);
+      margin-bottom: var(--space-xl);
     }
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-top: 2px solid var(--navy);
-      padding: 12px 14px;
+    .kpi-card {
+      background: var(--color-card);
+      border: 1px solid var(--color-border);
+      border-top: 2px solid var(--color-primary);
+      border-radius: var(--radius-sm);
+      padding: var(--space-lg) var(--space-xl);
     }
-    .kpi-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-muted); }
-    .kpi-value { font-family: var(--mono); font-size: 1.35rem; font-weight: 700; margin-top: 4px; color: var(--ink); }
-
-    /* Force-Directed Physics Graph */
-    .graph-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .filter-chip {
-      font-family: var(--mono);
+    .kpi-label {
       font-size: 11px;
-      padding: 3px 8px;
-      border: 1px solid var(--rule-strong);
-      border-radius: 3px;
-      background: var(--surface);
-      color: var(--ink-secondary);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--color-muted-foreground);
+    }
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-foreground);
+      margin-top: var(--space-sm);
+    }
+
+    /* Knowledge Graph Canvas & Accessible Controls */
+    .graph-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .filter-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+    .filter-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      min-height: 28px;
+      padding: var(--space-xs) var(--space-md);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      background: var(--color-card);
+      color: var(--color-muted-foreground);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
     }
-    .filter-chip.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
-    .swatch { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .filter-btn[aria-pressed="true"] {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: var(--color-on-primary);
+    }
+    .shape-glyph { font-size: 10px; line-height: 1; }
     #graphCanvas {
       width: 100%;
-      height: 540px;
-      background: #fcfbf9;
-      border: 1px solid var(--rule);
+      height: 520px;
+      background: var(--color-background);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
       display: block;
       cursor: grab;
     }
     #graphCanvas:active { cursor: grabbing; }
 
-    /* Unified Diff Styling */
+    /* Diff & Compliance Findings */
     pre.diff-block {
-      font-family: var(--mono);
+      font-family: var(--font-mono);
       font-size: 11.5px;
-      line-height: 1.5;
-      background: var(--surface-tint);
-      border: 1px solid var(--rule);
-      padding: 10px 12px;
+      line-height: 1.55;
+      background: var(--color-surface-subtle);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: var(--radius-sm);
+      padding: var(--space-lg);
       overflow-x: auto;
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
-    .diff-add { color: var(--ok-ink); background: var(--ok-bg); display: block; }
-    .diff-del { color: var(--crit-ink); background: var(--crit-bg); display: block; }
-    .diff-hdr { color: var(--navy); font-weight: 600; display: block; }
+    .diff-add { color: var(--color-accent-ink); background: var(--color-accent-bg); display: block; }
+    .diff-del { color: var(--color-destructive); background: var(--color-destructive-bg); display: block; }
+    .diff-hdr { color: var(--color-primary); font-weight: 600; display: block; }
 
-    .finding-row {
-      border: 1px solid var(--rule);
-      border-left: 3px solid var(--navy);
-      padding: 12px 14px;
-      margin-bottom: 10px;
-      background: var(--surface-tint);
+    .finding-card {
+      border: 1px solid var(--color-border);
+      border-left: 3px solid var(--color-primary);
+      border-radius: var(--radius-sm);
+      padding: var(--space-lg) var(--space-xl);
+      margin-bottom: var(--space-lg);
+      background: var(--color-card);
     }
-    .finding-row.sev-HIGH, .finding-row.sev-CRITICAL { border-left-color: var(--crit-ink); }
-    .finding-row.sev-MEDIUM { border-left-color: var(--warn-ink); }
+    .finding-card.sev-HIGH, .finding-card.sev-CRITICAL { border-left-color: var(--color-destructive); }
+    .finding-card.sev-MEDIUM { border-left-color: var(--color-warning); }
+
+    /* Responsive Breakpoints (1024px / 768px / 375px) */
+    @media (max-width: 1024px) {
+      body { grid-template-columns: 1fr; }
+      aside.rail {
+        position: relative;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--color-border);
+        padding: var(--space-xl);
+      }
+      nav.rail-nav { flex-direction: row; flex-wrap: wrap; }
+      .nav-btn { width: auto; flex: 1 1 160px; border-left: 1px solid var(--color-border-subtle); }
+      .nav-btn[aria-current="page"] { border-left-width: 3px; }
+      main.stage { padding: var(--space-xl); }
+      .grid-asymmetric, .grid-equal { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      input[type="text"], input[type="number"], select, textarea { font-size: 16px; }
+      main.stage { padding: var(--space-lg); }
+      #graphCanvas { height: 380px; }
+    }
+
+    /* Respect Reduced Motion (WCAG 2.3.3) */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <!-- LEFT RAIL -->
-  <aside class="rail">
-    <div class="wordmark">
-      <div class="wordmark-title">VERITAS-KG</div>
-      <div class="wordmark-sub">Policy Graph &amp; Audit Console</div>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div id="liveAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- SIDEBAR APP SHELL -->
+  <aside class="rail" aria-label="Workspace navigation and security context">
+    <div class="brand-lockup">
+      <div class="brand-name">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span>VERITAS-KG</span>
+      </div>
+      <div class="brand-tag">Policy Graph &amp; Compliance Audit Console</div>
     </div>
 
-    <div class="rail-section-label">Active RBAC Principal</div>
-    <div class="principal-box">
-      <select id="personaSelect" aria-label="RBAC Persona"></select>
-      <dl class="principal-meta">
+    <label class="rail-heading" for="personaSelect">Active RBAC Principal</label>
+    <div class="principal-card">
+      <select id="personaSelect" aria-describedby="principalScopeHint"></select>
+      <dl class="principal-meta" id="principalScopeHint">
         <dt>Tenant</dt><dd id="metaTenant">—</dd>
-        <dt>Dept</dt><dd id="metaDept">—</dd>
+        <dt>Department</dt><dd id="metaDept">—</dd>
         <dt>Clearance</dt><dd id="metaClearance">—</dd>
         <dt>Docs</dt><dd id="metaDocs">—</dd>
         <dt>Entities</dt><dd id="metaEntities">—</dd>
       </dl>
     </div>
 
-    <div class="rail-section-label">Workspaces</div>
-    <nav class="rail-nav">
-      <button class="nav-item active" data-view="query">
-        <span>Query &amp; Evidence</span>
-        <span class="nav-count">RRF+MMR</span>
+    <span class="rail-heading" id="navHeading">Workspaces</span>
+    <nav class="rail-nav" aria-labelledby="navHeading">
+      <button type="button" class="nav-btn" data-view="query" aria-current="page">
+        <span class="nav-btn-left">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <span>Query &amp; Evidence</span>
+        </span>
+        <span class="nav-pill">RRF</span>
       </button>
-      <button class="nav-item" data-view="graph">
-        <span>Knowledge Graph</span>
-        <span class="nav-count" id="navGraphCount">—</span>
+      <button type="button" class="nav-btn" data-view="graph">
+        <span class="nav-btn-left">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 7.1l7.4 0M7.2 8.2l3.8 7.6M16.8 8.2l-3.8 7.6"/></svg>
+          <span>Knowledge Graph</span>
+        </span>
+        <span class="nav-pill" id="navGraphCount">—</span>
       </button>
-      <button class="nav-item" data-view="diff">
-        <span>Corpus &amp; Change Sim</span>
-        <span class="nav-count" id="navDocCount">—</span>
+      <button type="button" class="nav-btn" data-view="diff">
+        <span class="nav-btn-left">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M12 10v6"/></svg>
+          <span>Corpus &amp; Change Sim</span>
+        </span>
+        <span class="nav-pill" id="navDocCount">—</span>
       </button>
-      <button class="nav-item" data-view="conflicts">
-        <span>Conflict &amp; FX Auditor</span>
-        <span class="nav-count" id="navFindingCount">—</span>
+      <button type="button" class="nav-btn" data-view="conflicts">
+        <span class="nav-btn-left">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3L2.5 19.5h19L12 3z"/><path d="M12 9v4.5M12 17h.01"/></svg>
+          <span>Conflict &amp; FX Auditor</span>
+        </span>
+        <span class="nav-pill" id="navFindingCount">—</span>
       </button>
-      <button class="nav-item" data-view="audit">
-        <span>Audit Ledger &amp; Evals</span>
-        <span class="nav-count" id="navAuditCount">—</span>
+      <button type="button" class="nav-btn" data-view="audit">
+        <span class="nav-btn-left">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+          <span>Audit Ledger &amp; Evals</span>
+        </span>
+        <span class="nav-pill" id="navAuditCount">—</span>
       </button>
     </nav>
 
     <div class="rail-footer">
-      <div class="status-line">
-        <span class="status-dot" id="healthDot"></span>
-        <span id="healthStatus">Connecting...</span>
+      <div class="health-row" id="healthRow">
+        <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+        <span id="healthStatus">Initializing...</span>
       </div>
       <div id="healthDetails" style="margin-top:4px;">SQLite WAL · FTS5 · SHA-256</div>
     </div>
   </aside>
 
-  <!-- MAIN STAGE -->
-  <main class="stage">
+  <!-- MAIN CONTENT -->
+  <main class="stage" id="main-content" tabindex="-1">
     <!-- VIEW 1: QUERY & EVIDENCE -->
-    <section class="view active" id="view-query">
-      <div class="view-header">
+    <section class="view active" id="view-query" aria-labelledby="h1-query">
+      <header class="page-header">
         <div>
-          <h1>Grounded Policy Query &amp; Retrieval Trace</h1>
-          <p>Pre-retrieval RBAC trimming across BM25, scoped LSA vectors, 2-hop Knowledge Graph expansion, and optional multi-hop decomposition.</p>
+          <h1 id="h1-query">Grounded Policy Query &amp; Retrieval Trace</h1>
+          <p>Pre-retrieval RBAC trimming across SQLite FTS5 BM25, scoped LSA vectors, 2-hop Knowledge Graph expansion, and multi-hop MMR planning.</p>
         </div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-secondary);cursor:pointer;">
+        <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--color-muted-foreground);cursor:pointer;">
           <input type="checkbox" id="planToggle" checked />
-          Show Multi-Hop Planner &amp; MMR Bridge Trace
+          <span>Include Multi-Hop MMR Planner</span>
         </label>
-      </div>
+      </header>
 
       <div class="panel">
+        <label class="field-label" for="queryInput">Compliance or Financial Policy Question (English / Albanian)</label>
         <div class="input-row">
-          <input type="text" id="queryInput" value="What is the acquisition valuation ceiling for Project Meridian and Adriatic PayTech?" placeholder="Enter a compliance or financial policy question in English or Albanian..." />
-          <button class="btn btn-primary" id="runQueryBtn">Execute Query</button>
+          <input type="text" id="queryInput" aria-describedby="queryError queryHint" value="What is the acquisition valuation ceiling for Project Meridian and Adriatic PayTech?" placeholder="Ask a policy question in English or Shqip..." />
+          <button type="button" class="btn btn-primary" id="runQueryBtn">
+            <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <span>Execute Query</span>
+          </button>
         </div>
-        <div class="sample-links">
-          <button class="sample-link" data-q="What is the acquisition valuation ceiling for Project Meridian and Adriatic PayTech?">RBAC Probe: Project Meridian (RESTRICTED)</button>
-          <button class="sample-link" data-q="Cilat janë pragjet e miratimit në Lekë (ALL) dhe rregullat për shpenzimet jashtë buxhetit sipas POL-FIN-005?">SQ: Pragjet ALL &amp; Buxheti (POL-FIN-005)</button>
-          <button class="sample-link" data-q="Compare Tier 3 procurement rules in POL-FIN-001 and explain how split orders are audited under POL-AUD-003">Multi-Hop: POL-FIN-001 → POL-AUD-003</button>
-          <button class="sample-link" data-q="Under POL-FIN-002 what verification controls apply to outbound wire transfers above EUR 75,000?">Confidential: SWIFT &amp; Voice Callback</button>
-          <button class="sample-link" data-q="Does Project Meridian POL-EXEC-006 supersede standard procurement workflows in POL-FIN-001?">Override: SUPERSEDES Check</button>
+        <div id="queryError" class="field-error" role="alert"></div>
+        <div id="queryHint" class="field-hint">Switch RBAC principal in the sidebar to compare authorized answers vs. fail-closed abstention.</div>
+
+        <div class="chip-group" role="group" aria-label="Sample compliance queries">
+          <button type="button" class="chip" data-q="What is the acquisition valuation ceiling for Project Meridian and Adriatic PayTech?">RBAC Probe: Project Meridian (RESTRICTED)</button>
+          <button type="button" class="chip" data-q="Cilat janë pragjet e miratimit në Lekë (ALL) dhe rregullat për shpenzimet jashtë buxhetit sipas POL-FIN-005?">SQ: Pragjet ALL &amp; Buxheti (POL-FIN-005)</button>
+          <button type="button" class="chip" data-q="Compare Tier 3 procurement rules in POL-FIN-001 and explain how split orders are audited under POL-AUD-003">Multi-Hop: POL-FIN-001 → POL-AUD-003</button>
+          <button type="button" class="chip" data-q="Under POL-FIN-002 what verification controls apply to outbound wire transfers above EUR 75,000?">Confidential: SWIFT &amp; Voice Callback</button>
+          <button type="button" class="chip" data-q="Does Project Meridian POL-EXEC-006 supersede standard procurement workflows in POL-FIN-001?">Override: SUPERSEDES Check</button>
         </div>
       </div>
 
-      <div class="grid-2">
+      <div class="grid-asymmetric">
         <div>
           <div class="panel">
-            <div class="panel-title">
-              <span>Verified Response</span>
-              <span id="responseBadges"></span>
+            <div class="panel-header">
+              <h2>
+                <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+                <span>Verified Response</span>
+              </h2>
+              <div id="responseBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
             </div>
-            <div class="answer-prose" id="answerProse">Select a principal in the left rail and execute a query. Switching between junior_analyst (INTERNAL), internal_auditor (CONFIDENTIAL), and cfo (RESTRICTED) demonstrates zero-leakage pre-retrieval security trimming in real time.</div>
+            <div class="answer-box" id="answerProse">Select a principal in the left sidebar and execute a query. Unauthorized queries abstain without revealing whether restricted policies exist.</div>
             <div id="policyAlertsBox"></div>
           </div>
 
           <div class="panel">
-            <div class="panel-title">
-              <span>Verbatim Source Citations</span>
-              <span class="mono" id="auditEventLabel" style="font-size:11px;color:var(--ink-muted);"></span>
+            <div class="panel-header">
+              <h2>
+                <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7h10M7 12h10M7 17h6"/></svg>
+                <span>Verbatim Source Citations</span>
+              </h2>
+              <span class="mono" id="auditEventLabel" style="font-size:11.5px;color:var(--color-muted-foreground);"></span>
             </div>
-            <div id="citationsList" style="color:var(--ink-muted);font-size:12.5px;">No citations loaded.</div>
+            <div id="citationsList" style="color:var(--color-muted-foreground);font-size:13px;">No citations loaded yet.</div>
           </div>
         </div>
 
         <div>
           <div class="panel">
-            <div class="panel-title">
-              <span>Reciprocal Rank Fusion (RRF) Breakdown</span>
-              <span class="mono" id="rrfMeta" style="font-size:11px;color:var(--ink-muted);"></span>
+            <div class="panel-header">
+              <h2>
+                <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19h16M7 15V9M12 15V5M17 15v-4"/></svg>
+                <span>Reciprocal Rank Fusion (RRF)</span>
+              </h2>
+              <span class="mono" id="rrfMeta" style="font-size:11px;color:var(--color-muted-foreground);"></span>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-wrap">
               <table>
                 <thead>
                   <tr><th>Chunk / Clause</th><th>RRF</th><th>BM25</th><th>Dense</th><th>Graph</th><th>Channels</th></tr>
                 </thead>
                 <tbody id="rrfBody">
-                  <tr><td colspan="6" style="color:var(--ink-muted);">Execute a query to inspect per-channel rankings.</td></tr>
+                  <tr><td colspan="6" style="color:var(--color-muted-foreground);">Execute a query to inspect per-channel rankings.</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
 
           <div class="panel" id="plannerPanel" style="display:none;">
-            <div class="panel-title">
-              <span>Multi-Hop Query Planner &amp; Bridge Paths (MMR)</span>
-              <span class="mono" id="plannerMeta" style="font-size:11px;color:var(--ink-muted);"></span>
+            <div class="panel-header">
+              <h2>
+                <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16M6 8h8a3 3 0 0 1 0 6H6"/></svg>
+                <span>Multi-Hop Planner &amp; MMR Bridges</span>
+              </h2>
+              <span class="mono" id="plannerMeta" style="font-size:11px;color:var(--color-muted-foreground);"></span>
             </div>
-            <div id="plannerContent" style="font-size:12.5px;color:var(--ink-secondary);"></div>
+            <div id="plannerContent" style="font-size:12.5px;color:var(--color-foreground);"></div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- VIEW 2: KNOWLEDGE GRAPH EXPLORER -->
-    <section class="view" id="view-graph">
-      <div class="view-header">
+    <section class="view" id="view-graph" aria-labelledby="h1-graph">
+      <header class="page-header">
         <div>
-          <h1>RBAC-Filtered Property Knowledge Graph</h1>
-          <p>Force-directed ontology view. Drag nodes to inspect clusters, scroll to zoom, click any node to run a 2-hop blast-radius simulation.</p>
+          <h1 id="h1-graph">RBAC-Filtered Property Knowledge Graph</h1>
+          <p>Distinct node shapes and semantic colors encode ontology types. Use pointer controls or the keyboard-accessible PageRank table to inspect 2-hop impact.</p>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <button class="btn" id="reheatGraphBtn">Re-Layout Physics</button>
-          <button class="btn" id="resetHighlightBtn">Clear Highlight</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;" role="toolbar" aria-label="Graph viewport controls">
+          <button type="button" class="btn btn-sm btn-icon" id="zoomInBtn" aria-label="Zoom in graph" title="Zoom in">
+            <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
+          </button>
+          <button type="button" class="btn btn-sm btn-icon" id="zoomOutBtn" aria-label="Zoom out graph" title="Zoom out">
+            <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/></svg>
+          </button>
+          <button type="button" class="btn btn-sm" id="reheatGraphBtn">Re-Layout</button>
+          <button type="button" class="btn btn-sm" id="resetHighlightBtn">Reset View</button>
         </div>
-      </div>
+      </header>
 
-      <div class="grid-2">
+      <div class="grid-asymmetric">
         <div class="panel">
-          <div class="panel-title">
-            <span>Interactive Graph Canvas</span>
-            <span class="mono" id="graphStatsLabel" style="font-size:11px;color:var(--ink-muted);"></span>
+          <div class="panel-header">
+            <h2><span>Ontology Graph Canvas</span></h2>
+            <span class="mono" id="graphStatsLabel" style="font-size:11.5px;color:var(--color-muted-foreground);"></span>
           </div>
-          <div class="graph-toolbar" id="entityTypeFilters"></div>
-          <canvas id="graphCanvas" width="840" height="540"></canvas>
-          <div style="margin-top:8px;font-size:11.5px;color:var(--ink-muted);display:flex;justify-content:space-between;">
-            <span>Drag nodes · Mouse wheel to zoom · Click node for 2-hop impact</span>
-            <span id="hoverReadout" class="mono">Hover a node to inspect</span>
+          <div class="graph-controls">
+            <div class="filter-row" id="entityTypeFilters" role="group" aria-label="Filter graph nodes by entity type"></div>
+          </div>
+          <canvas id="graphCanvas" width="840" height="520" role="img" aria-label="Interactive RBAC-filtered enterprise knowledge graph. Use the PageRank table on the right for full keyboard navigation."></canvas>
+          <div style="margin-top:8px;font-size:11.5px;color:var(--color-muted-foreground);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span>Shapes: ■ Policy · ● Role · ◆ Threshold · ⬡ Control · ▲ Risk</span>
+            <span id="hoverReadout" class="mono">Hover or select an entity</span>
           </div>
         </div>
 
         <div>
           <div class="panel">
-            <div class="panel-title"><span>Shortest Provenance Path Finder</span></div>
+            <div class="panel-header"><h2><span>Shortest Provenance Path</span></h2></div>
             <div style="display:grid;gap:8px;">
-              <select id="pathSourceSelect"></select>
-              <select id="pathTargetSelect"></select>
-              <button class="btn btn-primary" id="findPathBtn">Find Shortest Path</button>
+              <div>
+                <label class="field-label" for="pathSourceSelect">Source Entity</label>
+                <select id="pathSourceSelect" style="width:100%;"></select>
+              </div>
+              <div>
+                <label class="field-label" for="pathTargetSelect">Target Entity</label>
+                <select id="pathTargetSelect" style="width:100%;"></select>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="findPathBtn">Find Shortest Path</button>
             </div>
-            <div id="pathResultBox" style="margin-top:10px;font-size:12.5px;color:var(--ink-secondary);"></div>
+            <div id="pathResultBox" style="margin-top:12px;font-size:12.5px;"></div>
           </div>
 
           <div class="panel">
-            <div class="panel-title"><span>2-Hop Blast-Radius Inspector</span></div>
-            <div id="impactInspector" style="font-size:12.5px;color:var(--ink-muted);">Click any node on the canvas or in the PageRank table below to compute its downstream policy and chunk footprint.</div>
+            <div class="panel-header"><h2><span>2-Hop Blast-Radius Inspector</span></h2></div>
+            <div id="impactInspector" style="font-size:13px;color:var(--color-muted-foreground);">Select any node in the graph or click an entity in the table below to inspect downstream policy dependencies.</div>
           </div>
 
           <div class="panel">
-            <div class="panel-title"><span>PageRank Structural Centrality</span></div>
-            <div style="max-height:240px;overflow-y:auto;">
+            <div class="panel-header"><h2><span>Accessible Entity &amp; PageRank Table</span></h2></div>
+            <div class="table-wrap" style="max-height:240px;overflow-y:auto;">
               <table>
-                <thead><tr><th>Entity</th><th>Type</th><th>Deg</th><th>PageRank</th></tr></thead>
+                <thead><tr><th>Entity (Select for Impact)</th><th>Type</th><th>Deg</th><th>PageRank</th></tr></thead>
                 <tbody id="centralityTableBody"></tbody>
               </table>
             </div>
@@ -625,98 +904,104 @@
       </div>
     </section>
 
-    <!-- VIEW 3: CORPUS & POLICY CHANGE-IMPACT SIMULATOR -->
-    <section class="view" id="view-diff">
-      <div class="view-header">
+    <!-- VIEW 3: CORPUS & POLICY CHANGE SIMULATOR -->
+    <section class="view" id="view-diff" aria-labelledby="h1-diff">
+      <header class="page-header">
         <div>
-          <h1>Authorized Policy Corpus &amp; Change-Impact Simulator</h1>
-          <p>Inspect authorized documents, edit thresholds in a sandboxed draft, simulate clause diffs &amp; graph blast radius before committing to SQLite.</p>
+          <h1 id="h1-diff">Authorized Policy Corpus &amp; Change-Impact Simulator</h1>
+          <p>Inspect authorized documents, simulate quantitative threshold changes and 2-hop graph blast radius before committing a new version snapshot.</p>
         </div>
-      </div>
+      </header>
 
       <div class="grid-equal">
         <div class="panel">
-          <div class="panel-title">
-            <span>Authorized Source Editor</span>
-            <select id="docSelect" style="padding:4px 8px;font-size:12px;"></select>
+          <div class="panel-header">
+            <h2><span>Authorized Source Editor</span></h2>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <label class="sr-only" for="docSelect">Select authorized policy document</label>
+              <select id="docSelect" style="min-height:32px;padding:4px 8px;font-size:12.5px;"></select>
+            </div>
           </div>
-          <div id="docMetaStrip" style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+          <div id="docMetaStrip" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+          <label class="field-label" for="docEditor">Policy Markdown Draft (with YAML Frontmatter)</label>
           <textarea class="code-editor" id="docEditor" spellcheck="false"></textarea>
-          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
-            <button class="btn btn-primary" id="simulateDiffBtn">Simulate Change &amp; Blast Radius</button>
-            <button class="btn" id="sampleRelaxBtn">Load Sample Edit (Raise Tier Ceiling +40%)</button>
-            <button class="btn" id="commitDocBtn">Commit &amp; Re-Index Policy</button>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="simulateDiffBtn">Simulate Change &amp; Blast Radius</button>
+            <button type="button" class="btn" id="sampleRelaxBtn">Load Sample Edit (+40% Ceiling)</button>
+            <button type="button" class="btn" id="commitDocBtn">Commit &amp; Re-Index</button>
           </div>
-          <div id="commitFeedback" class="mono" style="margin-top:8px;font-size:12px;color:var(--ok-ink);"></div>
+          <div id="commitFeedback" class="mono" style="margin-top:8px;font-size:12px;color:var(--color-accent-ink);"></div>
         </div>
 
         <div class="panel">
-          <div class="panel-title">
-            <span>Clause Diff &amp; Quantitative Risk Report</span>
+          <div class="panel-header">
+            <h2><span>Clause Diff &amp; Quantitative Risk Report</span></h2>
             <span id="diffRiskBadge"></span>
           </div>
-          <div id="diffReportBox" style="color:var(--ink-muted);font-size:13px;">
-            Modify any monetary threshold, SLA, or clause in the editor on the left (or click "Load Sample Edit") and run <strong>Simulate Change &amp; Blast Radius</strong>.
+          <div id="diffReportBox" style="color:var(--color-muted-foreground);font-size:13px;">
+            Edit any threshold, SLA, or clause on the left (or load the sample edit) and run <strong>Simulate Change &amp; Blast Radius</strong>.
           </div>
         </div>
       </div>
     </section>
 
     <!-- VIEW 4: COMPLIANCE CONFLICT & FX AUDITOR -->
-    <section class="view" id="view-conflicts">
-      <div class="view-header">
+    <section class="view" id="view-conflicts" aria-labelledby="h1-conflicts">
+      <header class="page-header">
         <div>
-          <h1>Programmatic Conflict, FX Parity &amp; Control Gap Auditor</h1>
+          <h1 id="h1-conflicts">Programmatic Conflict, FX Parity &amp; Control Gap Auditor</h1>
           <p>Audits the active principal's authorized graph for ALL/EUR ceiling drift, active SUPERSEDES overrides, and unmitigated risk nodes.</p>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <label for="fxInput" class="mono" style="font-size:12px;color:var(--ink-secondary);">FX ALL/EUR:</label>
-          <input type="number" id="fxInput" value="98.5" step="0.5" min="50" max="200" style="width:92px;padding:6px 8px;font-family:var(--mono);" />
-          <button class="btn btn-primary" id="runAuditScanBtn">Run Audit Scan</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label for="fxInput" class="mono" style="font-size:12px;font-weight:600;color:var(--color-foreground);">FX ALL/EUR:</label>
+          <input type="number" id="fxInput" value="98.5" step="0.5" min="50" max="200" style="width:96px;min-height:34px;padding:4px 8px;font-family:var(--font-mono);" />
+          <button type="button" class="btn btn-primary btn-sm" id="runAuditScanBtn">Run Audit Scan</button>
         </div>
-      </div>
+      </header>
 
-      <div class="kpi-strip" id="conflictKpis"></div>
+      <div class="kpi-grid" id="conflictKpis"></div>
       <div class="panel">
-        <div class="panel-title">
-          <span>Detected Findings (RBAC-Scoped)</span>
-          <span class="mono" id="conflictScopeLabel" style="font-size:11px;color:var(--ink-muted);"></span>
+        <div class="panel-header">
+          <h2><span>Detected Findings (RBAC-Scoped)</span></h2>
+          <span class="mono" id="conflictScopeLabel" style="font-size:11.5px;color:var(--color-muted-foreground);"></span>
         </div>
-        <div id="findingsList" style="color:var(--ink-muted);">Running audit scan...</div>
+        <div id="findingsList" style="color:var(--color-muted-foreground);">Loading audit findings...</div>
       </div>
     </section>
 
-    <!-- VIEW 5: AUDIT LEDGER & 32-CASE EVAL BENCHMARK -->
-    <section class="view" id="view-audit">
-      <div class="view-header">
+    <!-- VIEW 5: AUDIT LEDGER & 32-CASE EVALS -->
+    <section class="view" id="view-audit" aria-labelledby="h1-audit">
+      <header class="page-header">
         <div>
-          <h1>Compliance Audit Ledger &amp; 32-Case Benchmark Matrix</h1>
-          <p>Cryptographic SHA-256 hash-chained query ledger paired with automated IR quality and adversarial zero-leakage evaluation gates.</p>
+          <h1 id="h1-audit">Compliance Audit Ledger &amp; 32-Case Benchmark Matrix</h1>
+          <p>Append-only SHA-256 hash-chained query ledger paired with quantitative IR and adversarial zero-leakage evaluation gates.</p>
         </div>
-        <span id="ledgerChainBadge"></span>
-      </div>
+        <div id="ledgerChainBadge"></div>
+      </header>
 
-      <div class="kpi-strip" id="evalKpiStrip"></div>
+      <div class="kpi-grid" id="evalKpiStrip"></div>
 
-      <div class="grid-2">
+      <div class="grid-asymmetric">
         <div class="panel">
-          <div class="panel-title"><span>32-Case Bilingual &amp; Adversarial RBAC Benchmark</span></div>
-          <table>
-            <thead>
-              <tr><th>Category</th><th>Passed</th><th>Recall@5</th><th>MRR</th><th>NDCG@5</th><th>Fact Hit</th><th>Abstain</th><th>RBAC Leak</th></tr>
-            </thead>
-            <tbody id="evalCategoryBody"></tbody>
-          </table>
-        </div>
-
-        <div class="panel">
-          <div class="panel-title">
-            <span>Append-Only SHA-256 Audit Ledger</span>
-            <button class="btn" id="refreshAuditBtn" style="padding:4px 10px;font-size:11.5px;">Refresh</button>
-          </div>
-          <div style="max-height:380px;overflow-y:auto;">
+          <div class="panel-header"><h2><span>32-Case Bilingual &amp; Adversarial RBAC Benchmark</span></h2></div>
+          <div class="table-wrap">
             <table>
-              <thead><tr><th>Event</th><th>Principal</th><th>Query</th><th>Outcome</th><th>SHA-256 Hash</th></tr></thead>
+              <thead>
+                <tr><th>Category</th><th>Passed</th><th>Recall@5</th><th>MRR</th><th>NDCG@5</th><th>Fact Hit</th><th>Abstain</th><th>RBAC Leak</th></tr>
+              </thead>
+              <tbody id="evalCategoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2><span>Append-Only SHA-256 Audit Ledger</span></h2>
+            <button type="button" class="btn btn-sm" id="refreshAuditBtn">Refresh</button>
+          </div>
+          <div class="table-wrap" style="max-height:380px;overflow-y:auto;">
+            <table>
+              <thead><tr><th>Event</th><th>Principal</th><th>Query</th><th>Outcome</th><th>SHA-256</th></tr></thead>
               <tbody id="auditLedgerBody"></tbody>
             </table>
           </div>
@@ -726,18 +1011,23 @@
   </main>
 
   <script>
-    // Institutional muted editorial palette for graph ontology types
-    const NODE_COLORS = {
-      POLICY: "#1d3557",
-      ROLE: "#6d28d9",
-      THRESHOLD: "#b45309",
-      CONTROL: "#166534",
-      RISK: "#991b1b",
-      COMMITTEE: "#9d174d",
-      DEPARTMENT: "#0f766e",
-      SYSTEM: "#1e40af",
-      REGULATION: "#854d0e"
+    const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const NODE_STYLE = {
+      POLICY:     { color: "#1E3A5F", shape: "square",   glyph: "■" },
+      ROLE:       { color: "#2563EB", shape: "circle",   glyph: "●" },
+      THRESHOLD:  { color: "#B45309", shape: "diamond",  glyph: "◆" },
+      CONTROL:    { color: "#15803D", shape: "hexagon",  glyph: "⬡" },
+      RISK:       { color: "#B91C1C", shape: "triangle", glyph: "▲" },
+      COMMITTEE:  { color: "#7C3AED", shape: "circle",   glyph: "◎" },
+      DEPARTMENT: { color: "#0F766E", shape: "circle",   glyph: "○" },
+      SYSTEM:     { color: "#334155", shape: "square",   glyph: "□" },
+      REGULATION: { color: "#854D0E", shape: "diamond",  glyph: "◇" }
     };
+
+    const SVG_CHECK = '<svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>';
+    const SVG_WARN  = '<svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3L2.5 19.5h19L12 3z"/><path d="M12 9v4.5M12 17h.01"/></svg>';
+    const SVG_ALERT = '<svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>';
 
     let personas = [];
     let activePersona = null;
@@ -748,7 +1038,7 @@
     let rawNodes = [];
     let rawEdges = [];
     let simNodes = [];
-    let activeTypeFilters = new Set(Object.keys(NODE_COLORS));
+    let activeTypeFilters = new Set(Object.keys(NODE_STYLE));
     let highlightedIds = new Set();
     let highlightedEdges = new Set();
     let hoveredNodeId = null;
@@ -760,6 +1050,12 @@
 
     function esc(s) {
       return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+    }
+
+    function announce(msg) {
+      const el = document.getElementById("liveAnnouncer");
+      el.textContent = "";
+      requestAnimationFrame(() => { el.textContent = msg; });
     }
 
     function userPayload() {
@@ -785,9 +1081,11 @@
 
     async function loadHealth() {
       const h = await api("/health");
-      const dot = document.getElementById("healthDot");
-      dot.className = "status-dot" + (h.audit_chain_valid ? "" : " bad");
-      document.getElementById("healthStatus").textContent = h.audit_chain_valid ? `v${h.version} · Chain Verified` : "Chain Integrity Fault";
+      const row = document.getElementById("healthRow");
+      row.className = "health-row" + (h.audit_chain_valid ? "" : " fault");
+      document.getElementById("healthStatus").textContent = h.audit_chain_valid
+        ? `v${h.version} · Chain Intact`
+        : "Audit Chain Fault";
       document.getElementById("healthDetails").textContent =
         `${h.stats.documents} docs · ${h.stats.chunks} chunks · ${h.stats.entities} entities · ${h.stats.relations} rels`;
       document.getElementById("navAuditCount").textContent = String(h.stats.audit_logs);
@@ -817,15 +1115,27 @@
       highlightedIds.clear();
       highlightedEdges.clear();
       await Promise.all([loadGraph(), loadAuthorizedDocs(), loadComplianceAudit()]);
+      announce(`Active principal switched to ${activePersona.key} with ${activePersona.clearance} clearance and ${activePersona.authorized_doc_count} authorized documents.`);
     }
 
     /* ---------------- VIEW 1: QUERY & EVIDENCE ---------------- */
     async function executeQuery() {
-      const q = document.getElementById("queryInput").value.trim();
-      if (!q || !activePersona) return;
+      const input = document.getElementById("queryInput");
+      const errEl = document.getElementById("queryError");
+      const q = input.value.trim();
+      if (q.length < 2) {
+        errEl.textContent = "Enter at least 2 characters before executing a query.";
+        errEl.classList.add("visible");
+        input.focus();
+        return;
+      }
+      errEl.textContent = "";
+      errEl.classList.remove("visible");
+
+      if (!activePersona) return;
       const btn = document.getElementById("runQueryBtn");
       btn.disabled = true;
-      btn.textContent = "Running...";
+      btn.querySelector("span").textContent = "Searching...";
       try {
         const showPlan = document.getElementById("planToggle").checked;
         const [rag, plan] = await Promise.all([
@@ -833,40 +1143,42 @@
           showPlan ? api("/api/v1/query/plan", { user: userPayload(), query: q, top_k: 5 }) : Promise.resolve(null)
         ]);
         renderQueryResult(rag, plan);
+        announce(rag.abstained ? "Query abstained due to insufficient authorized evidence." : `Verified answer returned with ${rag.citations.length} citations.`);
         await Promise.all([loadAuditLedger(), loadHealth()]);
       } catch (err) {
-        document.getElementById("answerProse").textContent = "Error: " + err.message;
+        errEl.textContent = err.message;
+        errEl.classList.add("visible");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Execute Query";
+        btn.querySelector("span").textContent = "Execute Query";
       }
     }
 
     function renderQueryResult(data, plan) {
       const badge = data.abstained
-        ? `<span class="tag tag-warn">Abstained · ${esc(data.abstain_reason || "no_evidence")}</span>`
-        : `<span class="tag tag-ok">Verified · Groundedness ${(data.verification.groundedness_score * 100).toFixed(0)}%</span>`;
+        ? `<span class="badge badge-warn">${SVG_WARN} ABSTAINED (${esc(data.abstain_reason || "no_evidence")})</span>`
+        : `<span class="badge badge-ok">${SVG_CHECK} VERIFIED · ${(data.verification.groundedness_score * 100).toFixed(0)}%</span>`;
       document.getElementById("responseBadges").innerHTML =
-        `${badge} <span class="tag tag-navy">${esc(data.language.toUpperCase())} · ${data.latency_ms}ms</span>`;
+        `${badge}<span class="badge badge-navy">${esc(data.language.toUpperCase())} · ${data.latency_ms}ms</span>`;
       document.getElementById("answerProse").textContent = data.answer;
       document.getElementById("auditEventLabel").textContent = data.audit_event_id;
 
       document.getElementById("policyAlertsBox").innerHTML = (data.policy_alerts || [])
-        .map(a => `<div class="alert-strip">${esc(a.alert_type)}: ${esc(a.message)}</div>`)
+        .map(a => `<div class="alert-banner">${SVG_WARN}<div><strong>${esc(a.alert_type)}:</strong> ${esc(a.message)}</div></div>`)
         .join("");
 
       const cites = document.getElementById("citationsList");
       if (!data.citations.length) {
-        cites.innerHTML = `<span style="color:var(--ink-muted);">No verbatim citations (abstained or no authorized context).</span>`;
+        cites.innerHTML = `<span style="color:var(--color-muted-foreground);">No verbatim citations (abstained or zero authorized context).</span>`;
       } else {
         cites.innerHTML = data.citations.map(c => `
-          <div class="cite-card">
-            <div class="cite-head">
+          <div class="cite-item">
+            <div class="cite-meta">
               <strong>[${esc(c.chunk_id)}${c.clause_id ? " · " + esc(c.clause_id) : ""}]</strong>
               <span>RRF ${c.rrf_score.toFixed(4)}</span>
             </div>
-            <div style="font-size:11.5px;color:var(--ink-muted);margin-bottom:4px;">${esc(c.section_path)}</div>
-            <div class="cite-body">${esc(c.excerpt)}</div>
+            <div class="cite-section">${esc(c.section_path)}</div>
+            <div class="cite-text">${esc(c.excerpt)}</div>
           </div>`).join("");
       }
 
@@ -877,29 +1189,29 @@
       tbody.innerHTML = data.retrieval.hits.length
         ? data.retrieval.hits.map(h => `
           <tr>
-            <td class="mono"><strong>${esc(h.chunk_id)}</strong><br><span style="font-size:11px;color:var(--ink-muted);">${esc(h.clause_id || "")}</span></td>
-            <td class="mono" style="font-weight:700;color:var(--navy);">${h.rrf_score.toFixed(4)}</td>
+            <td class="mono"><strong>${esc(h.chunk_id)}</strong><br><span style="font-size:11px;color:var(--color-muted-foreground);">${esc(h.clause_id || "")}</span></td>
+            <td class="mono" style="font-weight:700;color:var(--color-primary);">${h.rrf_score.toFixed(4)}</td>
             <td class="mono">${h.bm25_rank ? "#" + h.bm25_rank + " (" + h.bm25_score.toFixed(1) + ")" : "—"}</td>
             <td class="mono">${h.dense_rank ? "#" + h.dense_rank + " (" + h.dense_score.toFixed(2) + ")" : "—"}</td>
             <td class="mono">${h.graph_rank ? "#" + h.graph_rank + " (" + h.graph_score.toFixed(1) + ")" : "—"}</td>
-            <td>${h.channels.map(c => `<span class="tag">${esc(c)}</span>`).join(" ")}</td>
+            <td>${h.channels.map(c => `<span class="badge">${esc(c)}</span>`).join(" ")}</td>
           </tr>`).join("")
-        : `<tr><td colspan="6" style="color:var(--ink-muted);">0 authorized chunks retrieved.</td></tr>`;
+        : `<tr><td colspan="6" style="color:var(--color-muted-foreground);">0 authorized chunks retrieved.</td></tr>`;
 
       const pPanel = document.getElementById("plannerPanel");
       if (plan) {
         pPanel.style.display = "block";
         document.getElementById("plannerMeta").textContent =
-          `decomposed=${plan.decomposed ? "YES" : "NO"} · mmr_lambda=${plan.mmr_lambda}`;
+          `decomposed=${plan.decomposed ? "YES" : "NO"} · mmr=${plan.mmr_lambda}`;
         const subHtml = plan.sub_queries.map((sq, i) => `
-          <div style="margin-bottom:8px;padding:8px;background:var(--surface-tint);border:1px solid var(--rule);">
-            <div class="mono" style="font-size:11px;color:var(--navy);">Step ${i + 1}: ${esc(sq.sub_query)}</div>
-            <div class="mono" style="font-size:11px;color:var(--ink-muted);margin-top:3px;">Seeds: ${esc(sq.seed_entity_ids.join(", ") || "none")} · Top: ${esc(sq.top_chunk_ids.join(", ") || "none")}</div>
+          <div style="margin-bottom:8px;padding:8px 10px;background:var(--color-surface-subtle);border:1px solid var(--color-border-subtle);border-radius:4px;">
+            <div class="mono" style="font-size:11.5px;color:var(--color-primary);font-weight:600;">Step ${i + 1}: ${esc(sq.sub_query)}</div>
+            <div class="mono" style="font-size:11px;color:var(--color-muted-foreground);margin-top:3px;">Seeds: ${esc(sq.seed_entity_ids.join(", ") || "none")} · Top: ${esc(sq.top_chunk_ids.join(", ") || "none")}</div>
           </div>`).join("");
         const bridgeHtml = plan.bridge_paths.length
-          ? `<div class="mono" style="font-size:11px;font-weight:700;color:var(--ink);margin:8px 0 4px;">Cross-Entity KG Bridge Paths:</div>` +
+          ? `<div class="mono" style="font-size:11px;font-weight:700;color:var(--color-foreground);margin:10px 0 4px;">Cross-Entity KG Bridge Paths:</div>` +
             plan.bridge_paths.map(bp =>
-              `<div class="mono" style="font-size:11px;color:var(--ok-ink);margin-bottom:4px;">${esc(bp.source_entity_id)} → (${bp.length} hop) → ${esc(bp.target_entity_id)}</div>`
+              `<div class="mono" style="font-size:11px;color:var(--color-accent-ink);margin-bottom:4px;">${esc(bp.source_entity_id)} → (${bp.length} hop) → ${esc(bp.target_entity_id)}</div>`
             ).join("")
           : "";
         document.getElementById("plannerContent").innerHTML = subHtml + bridgeHtml;
@@ -908,9 +1220,9 @@
       }
     }
 
-    /* ---------------- VIEW 2: PHYSICS KNOWLEDGE GRAPH ---------------- */
+    /* ---------------- VIEW 2: ACCESSIBLE PHYSICS KNOWLEDGE GRAPH ---------------- */
     async function loadGraph() {
-      const data = await api("/api/v1/graph/overview", { user: userPayload(), top_centrality: 12 });
+      const data = await api("/api/v1/graph/overview", { user: userPayload(), top_centrality: 15 });
       rawNodes = data.nodes;
       rawEdges = data.edges;
       document.getElementById("navGraphCount").textContent = `${data.node_count}n`;
@@ -921,24 +1233,28 @@
       initPhysicsLayout();
 
       document.getElementById("centralityTableBody").innerHTML = data.top_centrality.map(c => `
-        <tr class="clickable" onclick="runImpact('${esc(c.entity_id)}')">
-          <td class="mono" style="color:var(--navy);font-weight:600;">${esc(c.canonical_name)}</td>
-          <td><span class="tag">${esc(c.entity_type)}</span></td>
+        <tr>
+          <td><button type="button" class="row-action-btn" data-entity-id="${esc(c.entity_id)}">${esc(c.canonical_name)}</button></td>
+          <td><span class="badge">${esc((NODE_STYLE[c.entity_type]?.glyph || "●") + " " + c.entity_type)}</span></td>
           <td class="mono">${c.degree}</td>
           <td class="mono">${c.pagerank.toFixed(4)}</td>
-        </tr>`).join("") || `<tr><td colspan="4" style="color:var(--ink-muted);">No authorized entities.</td></tr>`;
+        </tr>`).join("") || `<tr><td colspan="4" style="color:var(--color-muted-foreground);">No authorized entities.</td></tr>`;
+
+      document.querySelectorAll(".row-action-btn").forEach(btn => {
+        btn.onclick = () => runImpact(btn.dataset.entityId);
+      });
     }
 
     function renderEntityFilters() {
       const presentTypes = new Set(rawNodes.map(n => n.entity_type));
       const bar = document.getElementById("entityTypeFilters");
-      bar.innerHTML = Object.entries(NODE_COLORS)
+      bar.innerHTML = Object.entries(NODE_STYLE)
         .filter(([t]) => presentTypes.has(t))
-        .map(([t, col]) => {
-          const active = activeTypeFilters.has(t) ? "active" : "";
-          return `<button class="filter-chip ${active}" data-type="${t}"><span class="swatch" style="background:${col}"></span>${t}</button>`;
+        .map(([t, st]) => {
+          const pressed = activeTypeFilters.has(t) ? "true" : "false";
+          return `<button type="button" class="filter-btn" data-type="${t}" aria-pressed="${pressed}"><span class="shape-glyph" aria-hidden="true">${st.glyph}</span>${t}</button>`;
         }).join("");
-      bar.querySelectorAll(".filter-chip").forEach(btn => {
+      bar.querySelectorAll(".filter-btn").forEach(btn => {
         btn.onclick = () => {
           const t = btn.dataset.type;
           if (activeTypeFilters.has(t)) activeTypeFilters.delete(t);
@@ -959,12 +1275,46 @@
       const t = document.getElementById("pathTargetSelect");
       s.innerHTML = opts;
       t.innerHTML = opts;
-      if (rawNodes.length >= 2) {
-        const pols = rawNodes.filter(n => n.entity_type === "POLICY");
-        if (pols.length >= 2) {
-          s.value = pols[0].entity_id;
-          t.value = pols[pols.length - 1].entity_id;
+      const pols = rawNodes.filter(n => n.entity_type === "POLICY");
+      if (pols.length >= 2) {
+        s.value = pols[0].entity_id;
+        t.value = pols[pols.length - 1].entity_id;
+      }
+    }
+
+    function stepPhysicsOnce(W, H, byId) {
+      const repulsion = 1450, springLen = 115, springK = 0.018, centerK = 0.012;
+      for (let i = 0; i < simNodes.length; i++) {
+        const a = simNodes[i];
+        if (a === draggingNode) continue;
+        a.vx += (W / 2 - a.x) * centerK;
+        a.vy += (H / 2 - a.y) * centerK;
+        for (let j = i + 1; j < simNodes.length; j++) {
+          const b = simNodes[j];
+          let dx = a.x - b.x, dy = a.y - b.y;
+          let dist2 = dx * dx + dy * dy + 25;
+          let force = repulsion / dist2;
+          let dist = Math.sqrt(dist2);
+          let fx = (dx / dist) * force, fy = (dy / dist) * force;
+          a.vx += fx; a.vy += fy;
+          if (b !== draggingNode) { b.vx -= fx; b.vy -= fy; }
         }
+      }
+      for (const e of rawEdges) {
+        const a = byId.get(e.source), b = byId.get(e.target);
+        if (!a || !b) continue;
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        let disp = (dist - springLen) * springK;
+        let fx = (dx / dist) * disp, fy = (dy / dist) * disp;
+        if (a !== draggingNode) { a.vx += fx; a.vy += fy; }
+        if (b !== draggingNode) { b.vx -= fx; b.vy -= fy; }
+      }
+      for (const n of simNodes) {
+        if (n === draggingNode) continue;
+        n.vx *= 0.82; n.vy *= 0.82;
+        n.x = Math.max(36, Math.min(W - 36, n.x + n.vx));
+        n.y = Math.max(36, Math.min(H - 36, n.y + n.vy));
       }
     }
 
@@ -980,69 +1330,60 @@
           ...n,
           x: W / 2 + r * Math.cos(angle),
           y: H / 2 + r * Math.sin(angle),
-          vx: 0,
-          vy: 0,
-          radius: n.entity_type === "POLICY" ? 13 : 6 + Math.min(n.degree, 7) * 0.75
+          vx: 0, vy: 0,
+          radius: n.entity_type === "POLICY" ? 12 : 6 + Math.min(n.degree, 7) * 0.7
         };
       });
-      physicsFrames = 140;
+
       if (animHandle) cancelAnimationFrame(animHandle);
+      const byId = new Map(simNodes.map(n => [n.entity_id, n]));
+      if (REDUCED_MOTION) {
+        for (let i = 0; i < 90; i++) stepPhysicsOnce(W, H, byId);
+        physicsFrames = 0;
+        drawPhysicsGraph();
+        return;
+      }
+      physicsFrames = 130;
       tickPhysics();
     }
 
     function tickPhysics() {
       const canvas = document.getElementById("graphCanvas");
-      const W = canvas.width, H = canvas.height;
       const byId = new Map(simNodes.map(n => [n.entity_id, n]));
-
       if (physicsFrames > 0) {
-        const repulsion = 1450;
-        const springLen = 115;
-        const springK = 0.018;
-        const centerK = 0.012;
-
-        for (let i = 0; i < simNodes.length; i++) {
-          const a = simNodes[i];
-          if (a === draggingNode) continue;
-          a.vx += (W / 2 - a.x) * centerK;
-          a.vy += (H / 2 - a.y) * centerK;
-          for (let j = i + 1; j < simNodes.length; j++) {
-            const b = simNodes[j];
-            let dx = a.x - b.x, dy = a.y - b.y;
-            let dist2 = dx * dx + dy * dy + 25;
-            let force = repulsion / dist2;
-            let dist = Math.sqrt(dist2);
-            let fx = (dx / dist) * force, fy = (dy / dist) * force;
-            a.vx += fx; a.vy += fy;
-            if (b !== draggingNode) { b.vx -= fx; b.vy -= fy; }
-          }
-        }
-
-        for (const e of rawEdges) {
-          const a = byId.get(e.source), b = byId.get(e.target);
-          if (!a || !b) continue;
-          let dx = b.x - a.x, dy = b.y - a.y;
-          let dist = Math.sqrt(dx * dx + dy * dy) || 1;
-          let disp = (dist - springLen) * springK;
-          let fx = (dx / dist) * disp, fy = (dy / dist) * disp;
-          if (a !== draggingNode) { a.vx += fx; a.vy += fy; }
-          if (b !== draggingNode) { b.vx -= fx; b.vy -= fy; }
-        }
-
-        for (const n of simNodes) {
-          if (n === draggingNode) continue;
-          n.vx *= 0.82; n.vy *= 0.82;
-          n.x = Math.max(36, Math.min(W - 36, n.x + n.vx));
-          n.y = Math.max(36, Math.min(H - 36, n.y + n.vy));
-        }
+        stepPhysicsOnce(canvas.width, canvas.height, byId);
         physicsFrames--;
       }
-
       drawPhysicsGraph();
-      if (physicsFrames > 0 || draggingNode) {
-        animHandle = requestAnimationFrame(tickPhysics);
+      if (physicsFrames > 0 || draggingNode) animHandle = requestAnimationFrame(tickPhysics);
+      else animHandle = null;
+    }
+
+    function traceNodeShape(ctx, shape, x, y, r) {
+      ctx.beginPath();
+      if (shape === "square") {
+        ctx.rect(x - r, y - r, r * 2, r * 2);
+      } else if (shape === "diamond") {
+        ctx.moveTo(x, y - r * 1.25);
+        ctx.lineTo(x + r * 1.25, y);
+        ctx.lineTo(x, y + r * 1.25);
+        ctx.lineTo(x - r * 1.25, y);
+        ctx.closePath();
+      } else if (shape === "triangle") {
+        ctx.moveTo(x, y - r * 1.25);
+        ctx.lineTo(x + r * 1.15, y + r);
+        ctx.lineTo(x - r * 1.15, y + r);
+        ctx.closePath();
+      } else if (shape === "hexagon") {
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI / 3) * i - Math.PI / 6;
+          const px = x + r * 1.15 * Math.cos(a);
+          const py = y + r * 1.15 * Math.sin(a);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
       } else {
-        animHandle = null;
+        ctx.arc(x, y, r, 0, Math.PI * 2);
       }
     }
 
@@ -1066,43 +1407,45 @@
         const isPathEdge = highlightedEdges.has(`${e.source}|${e.target}`) || highlightedEdges.has(`${e.target}|${e.source}`);
         const isImpactEdge = highlightedIds.size > 0 && highlightedIds.has(e.source) && highlightedIds.has(e.target);
         ctx.beginPath();
+        ctx.setLineDash(e.relation_type === "SUPERSEDES" ? [5, 3] : []);
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
         if (e.relation_type === "SUPERSEDES") {
-          ctx.strokeStyle = "#991b1b";
+          ctx.strokeStyle = "#B91C1C";
           ctx.lineWidth = 2.0;
         } else if (isPathEdge) {
-          ctx.strokeStyle = "#1d3557";
+          ctx.strokeStyle = "#1E3A5F";
           ctx.lineWidth = 2.4;
         } else if (isImpactEdge) {
-          ctx.strokeStyle = "rgba(29, 53, 87, 0.55)";
+          ctx.strokeStyle = "rgba(30, 58, 95, 0.55)";
           ctx.lineWidth = 1.4;
         } else {
-          ctx.strokeStyle = "rgba(84, 82, 76, 0.16)";
-          ctx.lineWidth = 0.85;
+          ctx.strokeStyle = "rgba(71, 85, 105, 0.22)";
+          ctx.lineWidth = 0.9;
         }
         ctx.stroke();
       }
+      ctx.setLineDash([]);
 
       for (const n of visible.values()) {
+        const st = NODE_STYLE[n.entity_type] || { color: "#475569", shape: "circle" };
         const dimmed = highlightedIds.size > 0 && !highlightedIds.has(n.entity_id);
         const focused = n.entity_id === hoveredNodeId || highlightedIds.has(n.entity_id);
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
-        ctx.fillStyle = NODE_COLORS[n.entity_type] || "#54524c";
-        ctx.globalAlpha = dimmed ? 0.18 : 0.94;
+        traceNodeShape(ctx, st.shape, n.x, n.y, n.radius);
+        ctx.fillStyle = st.color;
+        ctx.globalAlpha = dimmed ? 0.2 : 0.95;
         ctx.fill();
-        ctx.strokeStyle = focused ? "#161614" : "#ffffff";
-        ctx.lineWidth = focused ? 2.2 : 1.4;
+        ctx.strokeStyle = focused ? "#0F172A" : "#FFFFFF";
+        ctx.lineWidth = focused ? 2.2 : 1.5;
         ctx.stroke();
 
         if (n.entity_type === "POLICY" || focused) {
-          ctx.globalAlpha = dimmed ? 0.25 : 1.0;
-          ctx.fillStyle = "#161614";
-          ctx.font = n.entity_type === "POLICY" ? "700 10.5px Georgia, serif" : "600 10px Segoe UI, sans-serif";
+          ctx.globalAlpha = dimmed ? 0.3 : 1.0;
+          ctx.fillStyle = "#0F172A";
+          ctx.font = n.entity_type === "POLICY" ? "700 10.5px 'IBM Plex Sans', sans-serif" : "600 10px 'IBM Plex Sans', sans-serif";
           ctx.textAlign = "center";
           const label = n.entity_type === "POLICY" ? n.canonical_name.split(":")[0] : n.canonical_name.slice(0, 26);
-          ctx.fillText(label, n.x, n.y - n.radius - 6);
+          ctx.fillText(label, n.x, n.y - n.radius - 7);
         }
         ctx.globalAlpha = 1.0;
       }
@@ -1123,7 +1466,7 @@
       for (let i = simNodes.length - 1; i >= 0; i--) {
         const n = simNodes[i];
         if (!activeTypeFilters.has(n.entity_type)) continue;
-        if (Math.hypot(n.x - world.x, n.y - world.y) <= n.radius + 5) return n;
+        if (Math.hypot(n.x - world.x, n.y - world.y) <= n.radius + 6) return n;
       }
       return null;
     }
@@ -1136,8 +1479,10 @@
       const hit = hitTestNode(world);
       if (hit) {
         draggingNode = hit;
-        physicsFrames = Math.max(physicsFrames, 40);
-        if (!animHandle) tickPhysics();
+        if (!REDUCED_MOTION) {
+          physicsFrames = Math.max(physicsFrames, 35);
+          if (!animHandle) tickPhysics();
+        }
       } else {
         isPanning = true;
         panStartX = e.clientX - panX;
@@ -1166,7 +1511,7 @@
           hoveredNodeId = nextId;
           document.getElementById("hoverReadout").textContent = hit
             ? `${hit.entity_type}: ${hit.canonical_name} (deg=${hit.degree}, PR=${hit.pagerank.toFixed(4)})`
-            : "Hover a node to inspect";
+            : "Hover or select an entity";
           drawPhysicsGraph();
         }
       }
@@ -1191,10 +1536,11 @@
         highlightedIds = new Set([data.root_entity.entity_id, ...data.impacted_entities.map(e => e.entity_id)]);
         drawPhysicsGraph();
         document.getElementById("impactInspector").innerHTML = `
-          <div style="margin-bottom:6px;"><strong>${esc(data.root_entity.canonical_name)}</strong> <span class="tag tag-navy">${esc(data.root_entity.entity_type)}</span></div>
-          <div class="mono" style="font-size:12px;margin-bottom:4px;">2-Hop Entities: <strong>${data.impacted_entity_count}</strong></div>
+          <div style="margin-bottom:8px;"><strong>${esc(data.root_entity.canonical_name)}</strong> <span class="badge badge-navy">${esc(data.root_entity.entity_type)}</span></div>
+          <div class="mono" style="font-size:12px;margin-bottom:4px;">2-Hop Impacted Entities: <strong>${data.impacted_entity_count}</strong></div>
           <div class="mono" style="font-size:12px;margin-bottom:4px;">Affected Policies: <strong>${esc(data.affected_doc_ids.join(", "))}</strong></div>
-          <div class="mono" style="font-size:11px;color:var(--ink-muted);">Chunks: ${esc(data.affected_chunk_ids.slice(0, 8).join(", "))}</div>`;
+          <div class="mono" style="font-size:11px;color:var(--color-muted-foreground);">Chunks: ${esc(data.affected_chunk_ids.slice(0, 8).join(", "))}</div>`;
+        announce(`Impact analysis loaded for ${data.root_entity.canonical_name}: ${data.impacted_entity_count} entities affected.`);
       } catch (err) {
         document.getElementById("impactInspector").textContent = err.message;
       }
@@ -1208,7 +1554,7 @@
       });
       const box = document.getElementById("pathResultBox");
       if (!res.found) {
-        box.innerHTML = `<span class="tag tag-warn">No authorized path within 5 hops</span>`;
+        box.innerHTML = `<span class="badge badge-warn">${SVG_WARN} No authorized path within 5 hops</span>`;
         return;
       }
       highlightedIds = new Set([src, dst]);
@@ -1221,7 +1567,7 @@
       drawPhysicsGraph();
       box.innerHTML = `<div class="mono" style="font-size:11.5px;margin-bottom:6px;"><strong>${res.length} hop(s)</strong> found:</div>` +
         res.hops.map(h =>
-          `<div class="mono" style="font-size:11px;margin-bottom:4px;padding:5px 7px;background:var(--surface-tint);border:1px solid var(--rule);">${esc(h.from_entity_id)} —[<strong>${esc(h.relation_type)}</strong>]→ ${esc(h.to_entity_id)} <span style="color:var(--ink-muted);">(${esc(h.evidence_chunk_id)})</span></div>`
+          `<div class="mono" style="font-size:11px;margin-bottom:4px;padding:6px 8px;background:var(--color-surface-subtle);border:1px solid var(--color-border-subtle);border-radius:4px;">${esc(h.from_entity_id)} —[<strong>${esc(h.relation_type)}</strong>]→ ${esc(h.to_entity_id)} <span style="color:var(--color-muted-foreground);">(${esc(h.evidence_chunk_id)})</span></div>`
         ).join("");
     }
 
@@ -1233,7 +1579,7 @@
       if (!authorizedDocs.length) {
         sel.innerHTML = `<option value="">No authorized documents</option>`;
         document.getElementById("docEditor").value = "";
-        document.getElementById("docMetaStrip").innerHTML = `<span class="tag tag-warn">0 accessible documents for this principal</span>`;
+        document.getElementById("docMetaStrip").innerHTML = `<span class="badge badge-warn">${SVG_WARN} 0 accessible documents for this principal</span>`;
         activeDocObj = null;
         return;
       }
@@ -1248,11 +1594,11 @@
       if (!activeDocObj) return;
       document.getElementById("docEditor").value = activeDocObj.full_markdown;
       document.getElementById("docMetaStrip").innerHTML = `
-        <span class="tag tag-navy">${esc(activeDocObj.doc_id)}</span>
-        <span class="tag">${esc(activeDocObj.clearance)}</span>
-        <span class="tag">v${esc(activeDocObj.version)} (${activeDocObj.version_count} snapshot)</span>
-        <span class="tag">owner: ${esc(activeDocObj.owner_department)}</span>
-        <span class="tag">sha256: ${esc(activeDocObj.content_hash.slice(0, 10))}</span>`;
+        <span class="badge badge-navy">${esc(activeDocObj.doc_id)}</span>
+        <span class="badge">${esc(activeDocObj.clearance)}</span>
+        <span class="badge">v${esc(activeDocObj.version)} (${activeDocObj.version_count} snapshot)</span>
+        <span class="badge">owner: ${esc(activeDocObj.owner_department)}</span>
+        <span class="badge">sha256: ${esc(activeDocObj.content_hash.slice(0, 10))}</span>`;
       document.getElementById("commitFeedback").textContent = "";
     }
 
@@ -1261,25 +1607,23 @@
       const proposed = document.getElementById("docEditor").value;
       try {
         const sim = await api("/api/v1/documents/diff", {
-          user: userPayload(),
-          doc_id: activeDocObj.doc_id,
-          proposed_markdown: proposed,
-          max_hops: 2
+          user: userPayload(), doc_id: activeDocObj.doc_id, proposed_markdown: proposed, max_hops: 2
         });
         const badgeClass = sim.overall_risk === "CRITICAL" || sim.overall_risk === "HIGH"
-          ? "tag-crit" : sim.overall_risk === "MEDIUM" ? "tag-warn" : "tag-ok";
-        document.getElementById("diffRiskBadge").innerHTML = `<span class="tag ${badgeClass}">RISK: ${esc(sim.overall_risk)}</span>`;
+          ? "badge-crit" : sim.overall_risk === "MEDIUM" ? "badge-warn" : "badge-ok";
+        const icon = sim.overall_risk === "NONE" ? SVG_CHECK : SVG_WARN;
+        document.getElementById("diffRiskBadge").innerHTML = `<span class="badge ${badgeClass}">${icon} RISK: ${esc(sim.overall_risk)}</span>`;
 
         const deltasHtml = sim.threshold_deltas.length
-          ? `<div style="margin-bottom:12px;"><div class="rail-section-label">Quantitative Threshold Shifts</div><table><thead><tr><th>Clause</th><th>Old</th><th>New</th><th>Delta</th><th>Risk</th></tr></thead><tbody>` +
+          ? `<div style="margin-bottom:14px;"><div class="rail-heading">Quantitative Threshold Shifts</div><div class="table-wrap"><table><thead><tr><th>Clause</th><th>Old</th><th>New</th><th>Delta</th><th>Risk</th></tr></thead><tbody>` +
             sim.threshold_deltas.map(d => `
               <tr>
                 <td class="mono">${esc(d.clause_key)}</td>
                 <td class="mono">${d.old_value.toLocaleString()} ${esc(d.unit)}</td>
                 <td class="mono"><strong>${d.new_value.toLocaleString()} ${esc(d.unit)}</strong></td>
                 <td class="mono">${d.delta_pct !== null ? (d.delta_pct > 0 ? "+" : "") + d.delta_pct + "%" : "—"}</td>
-                <td><span class="tag ${d.risk_classification === "HIGH" ? "tag-crit" : "tag-warn"}">${esc(d.risk_classification)}</span></td>
-              </tr>`).join("") + `</tbody></table></div>`
+                <td><span class="badge ${d.risk_classification === "HIGH" ? "badge-crit" : "badge-warn"}">${esc(d.risk_classification)}</span></td>
+              </tr>`).join("") + `</tbody></table></div></div>`
           : "";
 
         const diffsHtml = sim.clause_diffs
@@ -1291,20 +1635,20 @@
               if (line.startsWith("@@")) return `<span class="diff-hdr">${esc(line)}</span>`;
               return esc(line) + "\n";
             }).join("");
-            return `<div style="margin-bottom:10px;"><div class="mono" style="font-size:11.5px;margin-bottom:4px;"><strong>${esc(c.clause_key)}</strong> · <span class="tag">${esc(c.change_type)}</span></div><pre class="diff-block">${lines}</pre></div>`;
+            return `<div style="margin-bottom:12px;"><div class="mono" style="font-size:11.5px;margin-bottom:4px;"><strong>${esc(c.clause_key)}</strong> <span class="badge">${esc(c.change_type)}</span></div><pre class="diff-block">${lines}</pre></div>`;
           }).join("");
 
         document.getElementById("diffReportBox").innerHTML = `
-          <div style="margin-bottom:12px;padding:10px 12px;background:var(--surface-tint);border:1px solid var(--rule);font-size:13px;">
+          <div style="margin-bottom:12px;padding:12px;background:var(--color-surface-subtle);border:1px solid var(--color-border-subtle);border-radius:4px;font-size:13px;">
             <strong>${esc(sim.summary)}</strong>
-            <div class="mono" style="font-size:11.5px;color:var(--ink-secondary);margin-top:6px;">
-              Blast Radius (${sim.impacted_entity_count} entities): <strong>${esc(sim.affected_doc_ids.join(", "))}</strong>
+            <div class="mono" style="font-size:11.5px;color:var(--color-muted-foreground);margin-top:6px;">
+              Blast Radius (${sim.impacted_entity_count} entities): <strong style="color:var(--color-foreground);">${esc(sim.affected_doc_ids.join(", "))}</strong>
             </div>
           </div>
           ${deltasHtml}
-          ${diffsHtml || '<div style="color:var(--ink-muted);">No textual differences detected against active policy.</div>'}`;
+          ${diffsHtml || '<div style="color:var(--color-muted-foreground);">No textual differences detected against active policy.</div>'}`;
       } catch (err) {
-        document.getElementById("diffReportBox").innerHTML = `<span class="tag tag-crit">Simulation Error: ${esc(err.message)}</span>`;
+        document.getElementById("diffReportBox").innerHTML = `<span class="badge badge-crit">${SVG_ALERT} ${esc(err.message)}</span>`;
       }
     }
 
@@ -1327,6 +1671,7 @@
       const res = await api("/api/v1/ingest", { source_name: `${activeDocObj.doc_id}_live.md`, markdown_content: md });
       document.getElementById("commitFeedback").textContent =
         `Committed (${res.status}). Graph now holds ${res.stats.entities} entities & ${res.stats.relations} relations.`;
+      announce(`Policy ${activeDocObj.doc_id} re-indexed with status ${res.status}.`);
       await Promise.all([loadAuthorizedDocs(), loadGraph(), loadComplianceAudit(), loadHealth()]);
     }
 
@@ -1345,23 +1690,24 @@
         { l: "High / Critical", v: data.high_or_critical_count },
         { l: "Authorized Policies", v: data.authorized_doc_count },
         { l: "FX Rate (ALL/EUR)", v: data.fx_eur_to_all.toFixed(2) }
-      ].map(k => `<div class="kpi"><div class="kpi-label">${k.l}</div><div class="kpi-value">${k.v}</div></div>`).join("");
+      ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.l}</div><div class="kpi-val">${k.v}</div></div>`).join("");
 
       const list = document.getElementById("findingsList");
       if (!data.findings.length) {
-        list.innerHTML = `<span class="tag tag-ok">No compliance conflicts or FX drifts detected in your authorized view.</span>`;
+        list.innerHTML = `<span class="badge badge-ok">${SVG_CHECK} No compliance conflicts or FX drifts detected in your authorized view.</span>`;
         return;
       }
       list.innerHTML = data.findings.map(f => {
-        const sevClass = f.severity === "HIGH" || f.severity === "CRITICAL" ? "tag-crit" : "tag-warn";
+        const sevClass = f.severity === "HIGH" || f.severity === "CRITICAL" ? "badge-crit" : "badge-warn";
+        const icon = f.severity === "HIGH" || f.severity === "CRITICAL" ? SVG_ALERT : SVG_WARN;
         return `
-          <div class="finding-row sev-${esc(f.severity)}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+          <div class="finding-card sev-${esc(f.severity)}">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
               <strong>${esc(f.title)}</strong>
-              <span><span class="tag">${esc(f.category)}</span> <span class="tag ${sevClass}">${esc(f.severity)}</span></span>
+              <span style="display:inline-flex;gap:6px;"><span class="badge">${esc(f.category)}</span><span class="badge ${sevClass}">${icon} ${esc(f.severity)}</span></span>
             </div>
-            <div style="font-size:13px;color:var(--ink-secondary);margin-bottom:6px;">${esc(f.description)}</div>
-            <div class="mono" style="font-size:11px;color:var(--ink-muted);">ID: ${esc(f.finding_id)} · Docs: ${esc(f.doc_ids.join(", "))} · Evidence: ${esc(f.evidence_chunk_ids.join(", "))}</div>
+            <div style="font-size:13px;color:var(--color-foreground);margin-bottom:6px;max-width:74ch;">${esc(f.description)}</div>
+            <div class="mono" style="font-size:11px;color:var(--color-muted-foreground);">ID: ${esc(f.finding_id)} · Docs: ${esc(f.doc_ids.join(", "))} · Evidence: ${esc(f.evidence_chunk_ids.join(", "))}</div>
           </div>`;
       }).join("");
     }
@@ -1370,16 +1716,16 @@
     async function loadAuditLedger() {
       const data = await api("/api/v1/audit?limit=40");
       document.getElementById("ledgerChainBadge").innerHTML = data.chain_valid
-        ? `<span class="tag tag-ok">SHA-256 Chain Intact · ${esc(data.chain_message)}</span>`
-        : `<span class="tag tag-crit">Tamper Detected · ${esc(data.chain_message)}</span>`;
+        ? `<span class="badge badge-ok">${SVG_CHECK} SHA-256 Chain Intact · ${esc(data.chain_message)}</span>`
+        : `<span class="badge badge-crit">${SVG_ALERT} Tamper Detected · ${esc(data.chain_message)}</span>`;
       document.getElementById("auditLedgerBody").innerHTML = data.entries.map(e => `
         <tr>
           <td class="mono">${esc(e.event_id)}</td>
-          <td class="mono">${esc(e.user_id)}<br><span class="tag">${esc(e.clearance)}</span></td>
+          <td class="mono">${esc(e.user_id)}<br><span class="badge">${esc(e.clearance)}</span></td>
           <td>${esc(e.query_text.slice(0, 62))}${e.query_text.length > 62 ? "..." : ""}</td>
-          <td>${e.abstained ? '<span class="tag tag-warn">ABSTAIN</span>' : '<span class="tag tag-ok">VERIFIED</span>'}</td>
-          <td class="mono" style="color:var(--ink-muted);">${esc(e.entry_hash.slice(0, 12))}</td>
-        </tr>`).join("") || `<tr><td colspan="5" style="color:var(--ink-muted);">No audited queries yet.</td></tr>`;
+          <td>${e.abstained ? `<span class="badge badge-warn">${SVG_WARN} ABSTAIN</span>` : `<span class="badge badge-ok">${SVG_CHECK} VERIFIED</span>`}</td>
+          <td class="mono" style="color:var(--color-muted-foreground);">${esc(e.entry_hash.slice(0, 12))}</td>
+        </tr>`).join("") || `<tr><td colspan="5" style="color:var(--color-muted-foreground);">No audited queries yet.</td></tr>`;
     }
 
     async function loadEvals() {
@@ -1390,8 +1736,8 @@
         { l: "Mean Reciprocal Rank", v: r.mrr.toFixed(4) },
         { l: "NDCG@" + r.top_k, v: r.ndcg_at_k.toFixed(4) },
         { l: "Abstention Accuracy", v: (r.abstention_accuracy * 100).toFixed(1) + "%" },
-        { l: "Benchmark Verdict", v: r.gates_passed ? `PASS (${r.passed_cases}/${r.total_cases})` : "FAIL" }
-      ].map(k => `<div class="kpi"><div class="kpi-label">${k.l}</div><div class="kpi-value">${k.v}</div></div>`).join("");
+        { l: "Quality Gate Verdict", v: r.gates_passed ? `PASS (${r.passed_cases}/${r.total_cases})` : "FAIL" }
+      ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.l}</div><div class="kpi-val">${k.v}</div></div>`).join("");
 
       const fmt = v => v === null || v === undefined ? "—" : Number(v).toFixed(3);
       document.getElementById("evalCategoryBody").innerHTML = r.categories.map(c => `
@@ -1407,24 +1753,34 @@
         </tr>`).join("");
     }
 
-    /* ---------------- NAVIGATION & BINDINGS ---------------- */
-    document.querySelectorAll(".nav-item").forEach(btn => {
+    /* ---------------- NAVIGATION & ACCESSIBLE EVENT BINDINGS ---------------- */
+    document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.onclick = () => {
-        document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".nav-btn").forEach(b => b.removeAttribute("aria-current"));
         document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-        btn.classList.add("active");
+        btn.setAttribute("aria-current", "page");
         document.getElementById("view-" + btn.dataset.view).classList.add("active");
         if (btn.dataset.view === "graph") drawPhysicsGraph();
       };
     });
     document.getElementById("personaSelect").onchange = e => setActivePersona(e.target.value);
     document.getElementById("runQueryBtn").onclick = executeQuery;
-    document.getElementById("queryInput").addEventListener("keydown", e => { if (e.key === "Enter") executeQuery(); });
-    document.querySelectorAll(".sample-link").forEach(b => {
+    document.getElementById("queryInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        if (e.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        executeQuery();
+      }
+    });
+    document.querySelectorAll(".chip").forEach(b => {
       b.onclick = () => { document.getElementById("queryInput").value = b.dataset.q; executeQuery(); };
     });
+    document.getElementById("zoomInBtn").onclick = () => { zoom = Math.min(2.6, zoom * 1.15); drawPhysicsGraph(); };
+    document.getElementById("zoomOutBtn").onclick = () => { zoom = Math.max(0.45, zoom * 0.87); drawPhysicsGraph(); };
     document.getElementById("reheatGraphBtn").onclick = initPhysicsLayout;
-    document.getElementById("resetHighlightBtn").onclick = () => { highlightedIds.clear(); highlightedEdges.clear(); drawPhysicsGraph(); };
+    document.getElementById("resetHighlightBtn").onclick = () => {
+      highlightedIds.clear(); highlightedEdges.clear(); panX = 0; panY = 0; zoom = 1.0; drawPhysicsGraph();
+    };
     document.getElementById("findPathBtn").onclick = findShortestPath;
     document.getElementById("docSelect").onchange = e => selectDoc(e.target.value);
     document.getElementById("simulateDiffBtn").onclick = runDiffSimulation;
